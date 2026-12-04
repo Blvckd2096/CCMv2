@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v2';
+  const APP_VERSION = 'v3';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---
@@ -59,6 +59,12 @@
   let openGuestInvited = false;
   let openGuestDisplay = '';
   let pendingGroupAction = null;
+  // Màn Tiền (vòng 71).
+  let tienFilter = 'all'; // all | no (chưa ghi) | yes (đã ghi)
+  let chiThuKind = 'chi';
+  let chiThuEditingId = null;
+  let mlEditingId = null;
+  let pbEditingId = null;
 
   // --- Tiện ích ---
   function $(s) { return document.querySelector(s); }
@@ -103,9 +109,9 @@
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
   // Tên hiển thị từ tên trần + xưng hô: thêm tiền tố nếu tên chưa có.
-  function linkDisplayName(g) {
-    const raw = String(g.name || '').trim().replace(/\s+/g, ' ');
-    const p = (g.pronoun || 'bạn').trim().toLowerCase();
+  function displayNameFor(name, pronoun) {
+    const raw = String(name || '').trim().replace(/\s+/g, ' ');
+    const p = (pronoun || 'bạn').trim().toLowerCase();
     if (!p) return raw;
     // Tên đã bắt đầu bằng một xưng hô thì giữ nguyên.
     const sorted = HONORIFICS.slice().sort((a, b) => b.length - a.length);
@@ -116,6 +122,15 @@
     if (/^(Anh|Chị)\s+.+\s+-\s+(Anh|Chị)\s+.+$/i.test(raw)) return raw;
     return capFirst(p) + ' ' + raw;
   }
+  function linkDisplayName(g) { return displayNameFor(g.name, g.pronoun); }
+  // Tên trên thiệp: tên riêng cho thiệp/link, mặc định = tên khách đã lưu.
+  // Tên gợi nhớ (vd 'lái xe' trong 'A Long lái xe') chỉ để nhận diện khách
+  // trong app, không lên thiệp — sửa tên trên thiệp không đổi tên khách.
+  function cardBaseName(g) {
+    const t = String((g && g.cardName) || '').trim();
+    return t || String((g && g.name) || '');
+  }
+  function cardDisplayName(g) { return displayNameFor(cardBaseName(g), g.pronoun); }
   // Cặp vợ chồng "Anh X - Chị Y" / "Chị X - Anh Y" thuộc nhóm "Gia đình"
   // thì tên khách đầy đủ là "Gia đình anh X chị Y" (xưng hô viết thường,
   // bỏ dấu gạch nối). Không phải cặp Anh/Chị khác nhau thì trả về ''.
@@ -126,7 +141,9 @@
   }
   function isFamilyGroup(g) { return /^(gia đình|gai đình)$/i.test(String(g || '').trim()); }
   function linkGuestName(g, groupName) {
-    const full = linkDisplayName(g);
+    // Tên trong link/thiệp dùng TÊN TRÊN THIỆP (cardName nếu có), không dùng
+    // tên khách đã lưu — tên gợi nhớ chỉ để nhận diện trong app.
+    const full = cardDisplayName(g);
     if (isFamilyGroup(groupName)) {
       const fam = familyNameFromCouple(full);
       if (fam) return fam;
@@ -313,6 +330,7 @@
     return {
       id: g.id || DB.uid(), side: g.side, name: String(g.name).trim().slice(0, 100),
       pronoun, orig: (typeof g.orig === 'string' ? g.orig : '').slice(0, 100),
+      cardName: (typeof g.cardName === 'string' ? g.cardName.trim().slice(0, 100) : ''),
       groupId: g.groupId || '', invited: !!g.invited,
       amount: (g.amount === null || g.amount === undefined) ? null : g.amount,
       returned: okReturned ? g.returned : 'cho',
@@ -659,7 +677,9 @@
   // từng dòng có duyệt, KHÔNG ghi hàng loạt, KHÔNG tự động. Tiền mừng
   // KHÔNG xuất hiện ở màn này và KHÔNG gửi lên Sheet.
   // Mọi action đọc/ghi danh sách đều cần mã (hàm needKey phía server —
-  // sai mã trả {ok:false, error:'key'}). Mã lỗi là 'key'; needKey chỉ là
+  // sai mã trả {ok:false, error:'key'}; thử sai 10 lần trong 15 phút
+  // thì trả {ok:false, error:'locked'} — vòng 73, mã đúng vẫn qua và
+  // đặt lại bộ đếm). Mã lỗi là 'key'/'locked'; needKey chỉ là
   // tên hàm kiểm tra trong Code.gs, không phải mã lỗi. Mã lấy từ phiên
   // (keySession) hoặc mã đã lưu (qlc_manager_key), KHÔNG nhúng trong code.
   let syncSheetRows = null; // bản Sheet vừa đọc (để duyệt/so sánh lại)
@@ -669,7 +689,9 @@
   function syncMsg() { return 'Mã khóa không đúng hoặc chưa nhập — nhập mã ở mục "Mã khóa quản lý" bên dưới rồi thử lại.'; }
   // POST tới /exec thật: fetch text/plain (không preflight) theo mẫu
   // thiệp tay. Thử lại 1 lần sau 900ms CHỈ khi fetch lỗi (mất mạng);
-  // sai mã thì KHÔNG tự thử lại. Trả về JSON đã parse, hoặc
+  // sai mã thì KHÔNG tự thử lại. Lỗi JSON nào cũng trả về ngay, không
+  // tự gửi lại — kể cả 'locked' (máy chủ tạm khóa sau 10 lần sai mã
+  // trong 15 phút, vòng 73). Trả về JSON đã parse, hoặc
   // {ok:false, error:'network'} khi cả 2 lần đều không gọi được.
   async function sheetPost(action, body) {
     const payload = Object.assign({ action: action }, body || {});
@@ -682,6 +704,8 @@
         if (data && data.error === 'key') {
           // Sai mã: xóa mã ĐÃ LƯU trên máy. keySession giữ nguyên để
           // người dùng còn ở trong Cài đặt và nhập lại mã.
+          // 'locked' KHÔNG xóa mã đã lưu (vòng 73): mã đúng vẫn qua
+          // được sau khi hết khóa, xóa mã lúc này là xóa oan.
           try { localStorage.removeItem(LS.key); } catch (e) {}
         }
         return data;
@@ -706,6 +730,7 @@
     if (data.error === 'invalid') return 'Dữ liệu gửi lên không hợp lệ — chưa ghi gì.';
     if (data.error === 'backup failed') return 'Sao lưu trên Sheet hỏng nên chưa ghi gì — thử lại sau.';
     if (data.error === 'busy') return 'Máy chủ đang bận — bấm Thử lại.';
+    if (data.error === 'locked') return 'Máy chủ đang tạm khóa vì thử sai mã nhiều lần — đợi 15 phút rồi bấm Thử lại.';
     if (data.error) return 'Đồng bộ chưa xong: ' + data.error;
     return 'Đồng bộ chưa xong — thử lại.';
   }
@@ -781,9 +806,16 @@
   function syncFieldLabel(f) {
     return { name: 'Tên', pronoun: 'Xưng hô', side: 'Bên', group: 'Nhóm', invited: 'Đã mời' }[f] || f;
   }
+  // Bên hiển thị giá trị thật của Sheet: 'trai'/'gai' → 'Nhà trai'/'Nhà gái',
+  // giá trị khác (dữ liệu cũ lạ) hiện nguyên văn để anh thấy trước khi ghi.
+  function syncSideText(s) {
+    if (s === 'trai') return 'Nhà trai';
+    if (s === 'gai') return 'Nhà gái';
+    return String(s == null ? '' : s) + ' (không phải trai/gái)';
+  }
   function syncFieldText(local, sheet, f) {
     const show = (v) => (v === '' || v === null || v === undefined) ? '(trống)' : String(v);
-    if (f === 'side') return 'Bên: máy “' + sideName(local.side) + '” / Sheet “' + sideName(sheet.side) + '”';
+    if (f === 'side') return 'Bên: máy “' + syncSideText(local.side) + '” / Sheet “' + syncSideText(sheet.side) + '”';
     if (f === 'group') return 'Nhóm: máy “' + show(syncGroupName(local)) + '” / Sheet “' + show(sheetGroupName(sheet)) + '”';
     if (f === 'invited') return 'Đã mời: máy “' + (local.invited ? 'Đã mời' : 'Chưa mời') + '” / Sheet “' + (sheet.invited ? 'Đã mời' : 'Chưa mời') + '”';
     if (f === 'pronoun') return 'Xưng hô: máy “' + show(local.pronoun) + '” / Sheet “' + show(sheet.pronoun) + '”';
@@ -923,6 +955,10 @@
       return;
     }
     const row = localToSheetRow(g);
+    // Đổi chữ trạng thái sang đúng giai đoạn ghi (trước đó đang hiện chữ
+    // 'Đang đọc lại Sheet…' của giai đoạn kiểm tra) để nhìn thấy ngay là
+    // app đang ghi, không còn chữ nhỏ mờ khó nhận biết.
+    setSyncStatus('Đang ghi lên Sheet…', false);
     const data = await sheetPost('updateGuest', {
       id: g.id, name: row.name, pronoun: row.pronoun, side: row.side,
       group: row.group, orig: row.orig, expected: expected,
@@ -974,6 +1010,7 @@
     if (!g) return;
     const row = localToSheetRow(g);
     syncBusy = true;
+    setSyncStatus('Đang thêm lên Sheet…', false);
     const data = await sheetPost('addGuests', { guests: [row] });
     syncBusy = false;
     if (!data || data.ok !== true) {
@@ -982,6 +1019,7 @@
       return;
     }
     if (!syncSheetRows.some((r) => String(r.id) === String(id))) syncSheetRows.push(Object.assign({}, row));
+    setSyncStatus('', false);
     renderSync();
     toast('Đã thêm lên Sheet: “' + row.name + '”.');
   }
@@ -994,7 +1032,7 @@
       const side = row.side === 'gai' ? 'gai' : 'trai';
       const groupId = await syncFindOrCreateGroup(row.group, side);
       const now = DB.nowISO();
-      const g = { id: String(row.id), side, name: String(row.name || '').trim(), pronoun: String(row.pronoun || '').trim().toLowerCase() || 'bạn', orig: String(row.orig || ''), groupId, invited: !!row.invited, amount: null, returned: 'cho', peopleCount: null, note: '', createdAt: now, updatedAt: now };
+      const g = { id: String(row.id), side, name: String(row.name || '').trim(), pronoun: String(row.pronoun || '').trim().toLowerCase() || 'bạn', orig: String(row.orig || ''), cardName: '', groupId, invited: !!row.invited, amount: null, returned: 'cho', peopleCount: null, note: '', createdAt: now, updatedAt: now };
       await DB.saveGuest(g);
       guests.push(g);
       renderSync();
@@ -1016,6 +1054,13 @@
     const invited = guests.filter((g) => g.invited).length;
     el.textContent = guests.length + ' khách • ' + invited + ' đã mời';
   }
+  // Xếp khách mới nhất lên đầu (theo createdAt, tên làm mốc phụ khi cùng
+  // thời điểm) — khách vừa thêm luôn hiện đầu danh sách để thấy ngay.
+  function sortGuestsNewest(list) {
+    return list.slice().sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || '')) ||
+      String(a.name).localeCompare(String(b.name), 'vi'));
+  }
   function renderGuestList() {
     const countEl = $('#guestCount');
     const listEl = $('#guestList');
@@ -1027,7 +1072,7 @@
       if (!q) return true;
       return normSearch(g.name).includes(q) || (g.orig && normSearch(g.orig).includes(q));
     });
-    const shownSorted = shown.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+    const shownSorted = sortGuestsNewest(shown);
     let countText = guests.length + ' khách • ' + groups.length + ' nhóm (' + sideName(currentSide) + ' ' + sideGuests.length + ')';
     if (q || groupFilter) countText += ' • Hiển thị ' + shownSorted.length + ' khách';
     countEl.textContent = countText;
@@ -1206,11 +1251,27 @@
     fillGroupSelect($('#gfSide').value, g ? g.groupId : null);
     $('#gfPeopleCount').value = (g && g.peopleCount) ? g.peopleCount : '';
     $('#gfNote').value = g ? (g.note || '') : '';
+    // Tiền mừng (vòng 71): form khách giờ có trường tiền + Mình đi mừng.
+    $('#gfAmount').value = (g && g.amount !== null && g.amount !== undefined) ? DB.formatAmount(g.amount) : '';
+    const rt = $('#gfReturned');
+    rt.innerHTML = getAllStatuses().map((s) => '<option value="' + esc(s.id) + '">' + esc(s.label) + '</option>').join('');
+    rt.value = g ? (g.returned || 'cho') : 'cho';
     $('#gfInvited').checked = openGuestInvited;
     $('#gfError').textContent = '';
     updateInviteWarning();
+    updateCardNameNote();
     openOverlay('#guestFormModal');
     $('#gfName').focus();
+  }
+  // Nhắc khi sửa tên khách có tên trên thiệp riêng: tên trên thiệp KHÔNG
+  // đổi theo tên khách, chỉ đổi qua nút 'Sửa tên trên thiệp' ở màn Mời.
+  function updateCardNameNote() {
+    const n = $('#gfCardNameNote');
+    if (!n) return;
+    const g = editingGuestId ? guests.find((x) => x.id === editingGuestId) : null;
+    if (!g || !(g.cardName || '').trim()) { n.hidden = true; return; }
+    $('#gfCardNameValue').textContent = cardDisplayName(g);
+    n.hidden = false;
   }
   // Cảnh báo khi sửa tên/xưng hô của khách đã mời: link cũ vẫn mở được
   // và vẫn hiện tên cũ; orig KHÔNG đổi khi lưu (giữ tên trong link đã gửi).
@@ -1251,6 +1312,11 @@
       peopleCount = n;
     }
     const note = ($('#gfNote').value || '').trim();
+    // Tiền mừng (vòng 71): trống = chưa ghi (null); nhập sai thì báo lỗi.
+    const amtRaw = ($('#gfAmount').value || '').trim();
+    const amount = amtRaw ? DB.parseAmount(amtRaw) : null;
+    if (amount !== null && Number.isNaN(amount)) { errEl.textContent = 'Số tiền mừng không hợp lệ (chỉ nhập số, 0 trở lên).'; return; }
+    const returned = $('#gfReturned').value || 'cho';
     const invited = $('#gfInvited').checked;
     const now = DB.nowISO();
     let g;
@@ -1258,9 +1324,9 @@
       const old = guests.find((x) => x.id === editingGuestId);
       if (!old) { errEl.textContent = 'Không tìm thấy khách để sửa.'; return; }
       // orig KHÔNG đổi khi sửa tên (giữ tên trong link đã gửi).
-      g = Object.assign({}, old, { name, pronoun, side, groupId, invited, peopleCount, note, updatedAt: now });
+      g = Object.assign({}, old, { name, pronoun, side, groupId, invited, amount, returned, peopleCount, note, updatedAt: now });
     } else {
-      g = { id: DB.uid(), side, name, pronoun, orig: '', groupId, invited, amount: null, returned: 'cho', peopleCount, note, createdAt: now, updatedAt: now };
+      g = { id: DB.uid(), side, name, pronoun, orig: '', cardName: '', groupId, invited, amount, returned, peopleCount, note, createdAt: now, updatedAt: now };
     }
     const vErr = DB.validateGuest(g);
     if (vErr) { errEl.textContent = vErr; return; }
@@ -1271,7 +1337,15 @@
         if (i >= 0) guests[i] = g;
       } else guests.push(g);
       closeAll();
+      if (!editingGuestId) {
+        // Khách mới: bỏ lọc nhóm (kẻo khách mới bị lọc che), chuyển sang
+        // đúng bên của khách, rồi cuộn lên đầu để thấy khách mới ngay.
+        groupFilter = '';
+        if (g.side !== currentSide) setSide(g.side);
+      }
       renderAllKhach();
+      renderTien();
+      if (!editingGuestId) window.scrollTo(0, 0);
       toast(editingGuestId ? 'Đã lưu khách “' + name + '”.' : 'Đã thêm khách “' + name + '”.');
     } catch (e) { errEl.textContent = e.message; }
   }
@@ -1304,11 +1378,16 @@
   function askDeleteGuest(id) {
     const g = guests.find((x) => x.id === id);
     if (!g) return;
-    askConfirm('Xóa khách “' + linkDisplayName(g) + '”?', 'Khách sẽ bị xóa khỏi danh sách trên máy này.', 'Xóa', 'Hủy', () => {
+    // Khách có tiền mừng: nêu rõ số tiền sẽ mất cùng khách (vòng 72).
+    const moneyNote = (g.amount !== null && g.amount !== undefined && g.amount > 0)
+      ? ' Khách này đã ghi ' + moneyVN(g.amount) + ' tiền mừng. Xóa khách sẽ xóa cả tiền mừng đã ghi.'
+      : '';
+    askConfirm('Xóa khách “' + linkDisplayName(g) + '”?', 'Khách sẽ bị xóa khỏi danh sách trên máy này.' + moneyNote, 'Xóa', 'Hủy', () => {
       try { localStorage.setItem(LS.undoDelete, JSON.stringify(g)); } catch (e) {}
       DB.deleteGuest(id).then(() => {
         guests = guests.filter((x) => x.id !== id);
         renderAllKhach();
+        renderTien();
         const bar = $('#deleteUndoBar');
         if (bar) {
           $('#deleteUndoText').textContent = 'Đã xóa “' + linkDisplayName(g) + '”.';
@@ -1326,6 +1405,7 @@
       try { localStorage.removeItem(LS.undoDelete); } catch (e) {}
       if (!guests.some((x) => x.id === g.id)) guests.push(g);
       renderAllKhach();
+      renderTien();
       toast('Đã khôi phục khách “' + linkDisplayName(g) + '”.');
     }).catch((e) => toast('Hoàn tác chưa xong: ' + (e && e.message ? e.message : 'lỗi không rõ.')));
   }
@@ -1363,6 +1443,7 @@
   let moiLastUrl = '';
   // Chi tiết khách khi vào tab Mời từ tab Khách (vòng 67).
   let moiDetailMode = false;
+  let editingCardGuestId = null;
   let khachReturnState = null; // {search, groupFilter, scrollY} trước khi sang Mời
   let lastQuickEditId = null; // khách đang sửa nhanh (để không ghi đè lúc gõ)
   // Sao chép link trên Safari iPhone: dùng nút bấm trực tiếp (cần thao
@@ -1412,7 +1493,7 @@
       const first = (moiFilter === 'done' ? done : todo)[0] || guests[0] || null;
       selectedMoiId = first ? first.id : null;
     }
-    const shown = (moiFilter === 'done' ? done : todo).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+    const shown = sortGuestsNewest(moiFilter === 'done' ? done : todo);
     if (!shown.length) {
       // 0 khách: luôn 'Chưa có khách nào.'; còn khách nhưng lọc hết thì giữ câu cũ
       // ('Tất cả khách đã được mời.' khi mọi khách đã mời là đúng, không đổi).
@@ -1429,10 +1510,13 @@
         return '<div class="moi-row' + (g.id === selectedMoiId ? ' selected' : '') + '" data-id="' + esc(g.id) + '">' +
           '<button type="button" class="moi-name" data-act="select" data-id="' + esc(g.id) + '">' + esc(linkDisplayName(g)) + '</button>' +
           '<div class="muted small">' + esc(sideName(g.side)) + ' • ' + esc(groupName(g.groupId)) + '</div>' +
+          ((g.cardName || '').trim() ? '<div class="muted small">Tên trên thiệp: ' + esc(cardDisplayName(g)) + '</div>' : '') +
           '<div class="moi-link">' + esc(link) + '</div>' +
           '<div class="moi-actions">' +
           '<button type="button" class="btn-secondary" data-act="copy" data-id="' + esc(g.id) + '">Sao chép link</button>' +
           '<button type="button" class="btn-invite" data-act="toggle" data-id="' + esc(g.id) + '">' + (g.invited ? 'Đã mời ✓' : 'Đánh dấu đã mời') + '</button>' +
+          '<button type="button" class="btn-secondary" data-act="preview" data-id="' + esc(g.id) + '">Xem trước thiệp</button>' +
+          '<button type="button" class="btn-secondary" data-act="editcard" data-id="' + esc(g.id) + '">Sửa tên trên thiệp</button>' +
           (needsNew ? '<button type="button" class="btn-primary" data-act="newlink" data-id="' + esc(g.id) + '">Tạo link mới</button>' : '') +
           '</div></div>';
       }).join('');
@@ -1442,6 +1526,8 @@
           if (b.dataset.act === 'select') selectMoiGuest(id);
           else if (b.dataset.act === 'copy') copyInviteLink(id);
           else if (b.dataset.act === 'toggle') toggleInvited(id).then(() => renderMoi());
+          else if (b.dataset.act === 'preview') selectMoiGuest(id);
+          else if (b.dataset.act === 'editcard') openCardNameEditor(id);
           else if (b.dataset.act === 'newlink') createNewLink(id);
         });
       });
@@ -1480,11 +1566,11 @@
     khachReturnState = null;
     requestAnimationFrame(() => window.scrollTo(0, y || 0));
   }
-  // Danh sách đang hiển thị ở tab Mời (đúng bộ lọc Chưa/Đã mời, xếp theo
-  // tên) — khách trước/sau đi theo thứ tự này.
+  // Danh sách đang hiển thị ở tab Mời (đúng bộ lọc Chưa/Đã mời, xếp mới
+  // nhất lên đầu) — khách trước/sau đi theo thứ tự này.
   function moiShownList() {
     const list = guests.filter((g) => (moiFilter === 'done' ? g.invited : !g.invited));
-    return list.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+    return sortGuestsNewest(list);
   }
   function moiStep(dir) {
     const list = moiShownList();
@@ -1656,6 +1742,35 @@
     if (res.ok) toast('Đã tạo link mới cho “' + linkDisplayName(next) + '”.');
     else showCopyFallback(link);
   }
+  // ---------- Sửa tên trên thiệp (không đổi tên khách) ----------
+  // Tên trên thiệp chỉ hiện trên thiệp/link, lưu trên máy, không lên Sheet.
+  // Để trống (hoặc gõ lại đúng tên khách đã lưu) thì dùng tên khách.
+  function openCardNameEditor(id) {
+    const g = guests.find((x) => x.id === id);
+    if (!g) return;
+    editingCardGuestId = id;
+    $('#cardNameGuest').textContent = 'Khách đã lưu: ' + linkDisplayName(g);
+    $('#cardNameInput').value = cardBaseName(g);
+    $('#cardNameError').textContent = '';
+    openOverlay('#cardNameModal');
+  }
+  async function saveCardName() {
+    const g = guests.find((x) => x.id === editingCardGuestId);
+    if (!g) { closeAll(); return; }
+    const v = String($('#cardNameInput').value || '').trim().replace(/\s+/g, ' ');
+    const next = Object.assign({}, g, {
+      cardName: (!v || v === String(g.name || '').trim()) ? '' : v.slice(0, 100),
+      updatedAt: DB.nowISO(),
+    });
+    try {
+      await DB.saveGuest(next);
+      const i = guests.findIndex((x) => x.id === g.id);
+      if (i >= 0) guests[i] = next;
+    } catch (e) { $('#cardNameError').textContent = 'Lưu chưa xong: ' + (e && e.message ? e.message : 'lỗi không rõ.'); return; }
+    closeAll();
+    renderMoi();
+    toast(next.cardName ? 'Đã đặt tên trên thiệp cho “' + linkDisplayName(g) + '”.' : 'Đã bỏ tên riêng trên thiệp cho “' + linkDisplayName(g) + '”.');
+  }
   function moiFileName(g) {
     const name = g ? linkGuestName(g, groupName(g.groupId)) : 'Khach-moi';
     const clean = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1753,6 +1868,318 @@
     });
   }
 
+  // ---------- Màn Tiền (vòng 71) ----------
+  // Công thức chép đúng CCM (cuoi-chung-minh/app.js): envelopeTotals,
+  // calcStats, calcEnvelopeSummary, màn Chi/Thu, calcMungLaiSummary.
+  // Tiền CHỈ ở trên máy, không lên Sheet (payload đồng bộ chỉ có
+  // id/tên/xưng hô/bên/nhóm/Đã mời/tên gốc — xem localToSheetRow).
+  function moneyVN(n) { return DB.formatAmount(n) + ' VNĐ'; }
+  function chiThuKindLabel(kind) { return kind === 'thu' ? 'Thu' : kind === 'du-kien' ? 'Dự kiến chi' : 'Chi'; }
+  function returnedLabel(v) { const s = getAllStatuses().find((x) => x.id === v); return s ? s.label : DEFAULT_STATUSES[0].label; }
+  // Dịp đi mừng = trạng thái trừ 'cho' (CCM mungLaiOccasions).
+  function mungLaiOccasions() { return getAllStatuses().filter((s) => s.id !== 'cho'); }
+  function occasionLabel(id) { const s = getAllStatuses().find((x) => x.id === id); return s ? s.label : 'Khác'; }
+  function fmtDateVN(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || ''); }
+  function todayLocalISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // Gõ tiền: hiện lại có dấu phân cách nghìn khi đọc được số (mẫu CCM).
+  function formatMoneyInput(el) {
+    if (!el) return;
+    const p = DB.parseAmount(el.value);
+    if (p !== null && !Number.isNaN(p)) el.value = DB.formatAmount(p);
+  }
+  function calcTienSummary() {
+    // Phong bì = khách có amount > 0 (CCM envelopeTotals; tiền 0đ nhập
+    // tay KHÔNG tính là phong bì).
+    const env = guests.filter((g) => g.amount !== null && g.amount !== undefined && g.amount > 0);
+    const per = (list) => ({ count: list.length, total: list.reduce((s, g) => s + g.amount, 0) });
+    const trai = per(env.filter((g) => g.side === 'trai'));
+    const gai = per(env.filter((g) => g.side === 'gai'));
+    const outside = { count: outsideEnvelopes.length, total: outsideEnvelopes.reduce((s, x) => s + x.amount, 0) };
+    const all = { count: trai.count + gai.count + outside.count, total: trai.total + gai.total + outside.total };
+    // Đã ghi / Chưa ghi (CCM calcStats: amount !== null là đã ghi, kể cả 0).
+    const withMoney = guests.filter((g) => g.amount !== null && g.amount !== undefined).length;
+    // Thu chi (CCM màn Chi/Thu).
+    const thu = chiThuItems.filter((x) => x.kind === 'thu').reduce((s, x) => s + x.amount, 0);
+    const chi = chiThuItems.filter((x) => x.kind === 'chi').reduce((s, x) => s + x.amount, 0);
+    const duKien = chiThuItems.filter((x) => x.kind === 'du-kien').reduce((s, x) => s + x.amount, 0);
+    // Sổ mình đi mừng (CCM calcMungLaiSummary) — RIÊNG, không trộn vào tiền nhận.
+    const mlTotal = mungLaiItems.reduce((s, x) => s + x.amount, 0);
+    return {
+      trai, gai, outside, all, avg: all.count ? Math.round(all.total / all.count) : 0,
+      withMoney, noMoney: guests.length - withMoney,
+      thu, chi, duKien,
+      // Còn lại chốt sổ (CCM calcEnvelopeSummary): tổng phong bì − chi − dự kiến.
+      remain: all.total - chi - duKien,
+      mlTotal, mlCount: mungLaiItems.length,
+    };
+  }
+  function renderTien() {
+    const s = calcTienSummary();
+    const row = (label, value) => '<div><span>' + esc(label) + '</span><b>' + value + '</b></div>';
+    const sumEl = $('#tienSummary');
+    if (sumEl) {
+      sumEl.innerHTML =
+        row('Tổng tiền mừng đã nhận', moneyVN(s.all.total)) +
+        row('Nhà trai', s.trai.count + ' phong bì • ' + moneyVN(s.trai.total)) +
+        row('Nhà gái', s.gai.count + ' phong bì • ' + moneyVN(s.gai.total)) +
+        row('Ngoài danh sách', s.outside.count + ' phong bì • ' + moneyVN(s.outside.total)) +
+        row('Trung bình/phong bì', s.all.count ? moneyVN(s.avg) : '—') +
+        row('Đã ghi tiền', s.withMoney + ' khách') +
+        row('Chưa ghi tiền', s.noMoney + ' khách') +
+        row('Tổng thu', moneyVN(s.thu)) +
+        row('Tổng chi', moneyVN(s.chi)) +
+        row('Dự kiến chi', moneyVN(s.duKien)) +
+        '<div><span>Còn lại (chốt sổ)</span><b style="color:' + (s.remain < 0 ? 'var(--danger)' : 'var(--accent-ink)') + '">' + moneyVN(s.remain) + '</b></div>' +
+        row('Sổ mình đi mừng (riêng)', s.mlCount + ' lượt • ' + moneyVN(s.mlTotal));
+    }
+    renderTienGuests();
+    renderTienChiThu();
+    renderTienMungLai();
+    renderTienPhongBi();
+  }
+  function renderTienGuests() {
+    const listEl = $('#tienGuestList');
+    if (!listEl) return;
+    const no = guests.filter((g) => g.amount === null || g.amount === undefined).length;
+    $('#tienCountAll').textContent = guests.length;
+    $('#tienCountNo').textContent = no;
+    $('#tienCountYes').textContent = guests.length - no;
+    $$('[data-tien-filter]').forEach((b) => b.classList.toggle('active', b.dataset.tienFilter === tienFilter));
+    let list = guests.slice();
+    if (tienFilter === 'no') list = list.filter((g) => g.amount === null || g.amount === undefined);
+    if (tienFilter === 'yes') list = list.filter((g) => g.amount !== null && g.amount !== undefined);
+    list = sortGuestsNewest(list);
+    if (!guests.length) { listEl.innerHTML = '<p class="muted">Chưa có khách nào. Nhập file sao lưu JSON ở Cài đặt để đưa dữ liệu cũ sang.</p>'; return; }
+    if (!list.length) { listEl.innerHTML = '<p class="muted">' + (tienFilter === 'no' ? 'Đã ghi đủ tiền cho tất cả khách.' : 'Chưa có khách nào đã ghi tiền.') + '</p>'; return; }
+    listEl.innerHTML = list.map((g) => {
+      const money = (g.amount === null || g.amount === undefined)
+        ? '<span class="muted">Chưa ghi tiền</span>'
+        : '<span class="guest-money">' + esc(DB.formatAmount(g.amount)) + 'đ</span>';
+      return '<div class="guest-row" data-tien-guest="' + esc(g.id) + '" role="button" tabindex="0">' +
+        '<div class="guest-main"><div class="guest-name">' + esc(linkDisplayName(g)) + '</div>' +
+        '<div class="muted small">' + esc(sideName(g.side)) + ' • ' + esc(groupName(g.groupId)) + (g.peopleCount ? ' • ' + g.peopleCount + ' người' : '') + ' • ' + esc(returnedLabel(g.returned)) + '</div></div>' +
+        '<div class="tien-row-amount">' + money + '</div></div>';
+    }).join('');
+  }
+  function renderTienChiThu() {
+    const s = calcTienSummary();
+    const totEl = $('#tienChiThuTotals');
+    if (totEl) {
+      const row = (label, value) => '<div><span>' + esc(label) + '</span><b>' + value + '</b></div>';
+      const total = s.thu - s.chi - s.duKien;
+      totEl.innerHTML =
+        row('Tổng thu', moneyVN(s.thu)) +
+        row('Tổng chi', moneyVN(s.chi)) +
+        row('Dự kiến chi', moneyVN(s.duKien)) +
+        '<div><span>Tổng (Thu − Chi − Dự kiến chi)</span><b style="color:' + (total < 0 ? 'var(--danger)' : 'var(--accent-ink)') + '">' + moneyVN(total) + '</b></div>';
+    }
+    $$('#ctKindRow [data-ct-kind]').forEach((b) => b.classList.toggle('active', b.dataset.ctKind === chiThuKind));
+    const listEl = $('#tienChiThuList');
+    if (!listEl) return;
+    if (!chiThuItems.length) { listEl.innerHTML = '<p class="muted">Chưa có dòng Thu chi nào.</p>'; return; }
+    const sorted = chiThuItems.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    listEl.innerHTML = sorted.map((x) => '<div class="guest-row"><div class="guest-main"><div class="guest-name">' + esc(x.name) + '</div>' +
+      '<div class="muted small">' + esc(chiThuKindLabel(x.kind)) + (x.note ? ' • ' + esc(x.note) : '') + '</div></div>' +
+      '<div class="tien-row-amount"><div class="' + (x.kind === 'thu' ? 'guest-money' : '') + '">' + (x.kind === 'thu' ? '+' : '−') + esc(DB.formatAmount(x.amount)) + 'đ</div>' +
+      '<button type="button" class="text-btn" data-ct-edit="' + esc(x.id) + '">Sửa</button> <button type="button" class="text-btn danger" data-ct-del="' + esc(x.id) + '">Xóa</button></div></div>').join('');
+  }
+  function renderTienMungLai() {
+    const s = calcTienSummary();
+    const totEl = $('#tienMungLaiTotals');
+    if (totEl) {
+      const row = (label, value) => '<div><span>' + esc(label) + '</span><b>' + value + '</b></div>';
+      totEl.innerHTML = row('Tổng tiền mình đi mừng', moneyVN(s.mlTotal)) + row('Số lượt', s.mlCount + ' lượt');
+    }
+    const sel = $('#mlOccasion');
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = mungLaiOccasions().map((o) => '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>').join('');
+      if (prev && mungLaiOccasions().some((o) => o.id === prev)) sel.value = prev;
+    }
+    const listEl = $('#tienMungLaiList');
+    if (!listEl) return;
+    if (!mungLaiItems.length) { listEl.innerHTML = '<p class="muted">Chưa có lượt đi mừng nào.</p>'; return; }
+    const sorted = mungLaiItems.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    listEl.innerHTML = sorted.map((x) => '<div class="guest-row"><div class="guest-main"><div class="guest-name">' + esc(x.name) + '</div>' +
+      '<div class="muted small">' + esc(occasionLabel(x.occasion)) + (x.date ? ' • ' + esc(fmtDateVN(x.date)) : '') + (x.note ? ' • ' + esc(x.note) : '') + '</div></div>' +
+      '<div class="tien-row-amount"><div>' + esc(DB.formatAmount(x.amount)) + 'đ</div>' +
+      '<button type="button" class="text-btn" data-ml-edit="' + esc(x.id) + '">Sửa</button> <button type="button" class="text-btn danger" data-ml-del="' + esc(x.id) + '">Xóa</button></div></div>').join('');
+  }
+  function renderTienPhongBi() {
+    const listEl = $('#tienPhongBiList');
+    if (!listEl) return;
+    if (!outsideEnvelopes.length) { listEl.innerHTML = '<p class="muted">Chưa có phong bì ngoài danh sách nào.</p>'; return; }
+    const sorted = outsideEnvelopes.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi', { sensitivity: 'base' }));
+    listEl.innerHTML = sorted.map((x) => '<div class="guest-row"><div class="guest-main"><div class="guest-name">' + esc(x.name) + '</div>' +
+      '<div class="muted small">Ngoài danh sách</div></div>' +
+      '<div class="tien-row-amount"><div>' + esc(DB.formatAmount(x.amount)) + 'đ</div>' +
+      '<button type="button" class="text-btn" data-pb-edit="' + esc(x.id) + '">Sửa</button> <button type="button" class="text-btn danger" data-pb-del="' + esc(x.id) + '">Xóa</button></div></div>').join('');
+  }
+  // --- Form Thu chi ---
+  function resetChiThuForm() {
+    chiThuEditingId = null;
+    chiThuKind = 'chi';
+    $('#ctName').value = ''; $('#ctAmount').value = ''; $('#ctNote').value = '';
+    $('#ctError').textContent = '';
+    $('#btnChiThuSubmit').textContent = '+ Thêm mục';
+    $('#btnChiThuCancel').hidden = true;
+    renderTienChiThu();
+  }
+  function startChiThuEdit(x) {
+    chiThuEditingId = x.id;
+    chiThuKind = x.kind;
+    $('#ctName').value = x.name;
+    $('#ctAmount').value = DB.formatAmount(x.amount);
+    $('#ctNote').value = x.note || '';
+    $('#ctError').textContent = '';
+    $('#btnChiThuSubmit').textContent = 'Lưu thay đổi';
+    $('#btnChiThuCancel').hidden = false;
+    renderTienChiThu();
+    $('#ctName').focus();
+  }
+  function submitChiThu() {
+    const errEl = $('#ctError');
+    errEl.textContent = '';
+    const name = ($('#ctName').value || '').trim();
+    if (!name) { errEl.textContent = 'Tên mục là bắt buộc.'; return; }
+    const amount = DB.parseAmount($('#ctAmount').value);
+    if (amount === null || Number.isNaN(amount)) { errEl.textContent = 'Số tiền không hợp lệ (chỉ nhập số, 0 trở lên).'; return; }
+    const note = ($('#ctNote').value || '').trim();
+    if (chiThuEditingId) {
+      const x = chiThuItems.find((y) => y.id === chiThuEditingId);
+      if (!x) { errEl.textContent = 'Không tìm thấy dòng để sửa.'; return; }
+      Object.assign(x, { kind: chiThuKind, name, amount, note });
+      chiThuEditingId = null;
+    } else {
+      chiThuItems.push({ id: DB.uid(), kind: chiThuKind, name, amount, note, createdAt: DB.nowISO() });
+    }
+    saveLocalLists();
+    resetChiThuForm();
+    renderTien();
+    toast('Đã lưu dòng Thu chi.');
+  }
+  function askDeleteChiThu(id) {
+    const x = chiThuItems.find((y) => y.id === id);
+    if (!x) return;
+    askConfirm('Xóa dòng Thu chi?', 'Xóa "' + x.name + '" (' + moneyVN(x.amount) + ')?', 'Xóa', 'Hủy', () => {
+      chiThuItems = chiThuItems.filter((y) => y.id !== id);
+      if (chiThuEditingId === id) chiThuEditingId = null;
+      saveLocalLists();
+      resetChiThuForm();
+      renderTien();
+      toast('Đã xóa dòng Thu chi.');
+    });
+  }
+  // --- Form Sổ mình đi mừng ---
+  function resetMungLaiForm() {
+    mlEditingId = null;
+    $('#mlName').value = ''; $('#mlAmount').value = ''; $('#mlNote').value = '';
+    $('#mlDate').value = todayLocalISO();
+    $('#mlError').textContent = '';
+    $('#btnMungLaiSubmit').textContent = '+ Thêm vào sổ';
+    $('#btnMungLaiCancel').hidden = true;
+    renderTienMungLai();
+  }
+  function startMungLaiEdit(x) {
+    mlEditingId = x.id;
+    $('#mlName').value = x.name;
+    $('#mlAmount').value = DB.formatAmount(x.amount);
+    $('#mlOccasion').value = mungLaiOccasions().some((o) => o.id === x.occasion) ? x.occasion : 'da';
+    $('#mlDate').value = x.date || todayLocalISO();
+    $('#mlNote').value = x.note || '';
+    $('#mlError').textContent = '';
+    $('#btnMungLaiSubmit').textContent = 'Lưu thay đổi';
+    $('#btnMungLaiCancel').hidden = false;
+    renderTienMungLai();
+    $('#mlName').focus();
+  }
+  function submitMungLai() {
+    const errEl = $('#mlError');
+    errEl.textContent = '';
+    const name = ($('#mlName').value || '').trim();
+    if (!name) { errEl.textContent = 'Tên người mình mừng là bắt buộc.'; return; }
+    const amount = DB.parseAmount($('#mlAmount').value);
+    if (amount === null || Number.isNaN(amount) || amount <= 0) { errEl.textContent = 'Số tiền không hợp lệ (chỉ nhập số lớn hơn 0).'; return; }
+    const occasion = $('#mlOccasion').value || 'da';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test($('#mlDate').value || '') ? $('#mlDate').value : todayLocalISO();
+    const note = ($('#mlNote').value || '').trim();
+    if (mlEditingId) {
+      const x = mungLaiItems.find((y) => y.id === mlEditingId);
+      if (!x) { errEl.textContent = 'Không tìm thấy lượt để sửa.'; return; }
+      Object.assign(x, { name, amount, occasion, date, note });
+      mlEditingId = null;
+    } else {
+      mungLaiItems.push({ id: DB.uid(), guestId: null, name, occasion, amount, date, note, createdAt: DB.nowISO() });
+    }
+    saveLocalLists();
+    resetMungLaiForm();
+    renderTien();
+    toast('Đã lưu lượt đi mừng.');
+  }
+  function askDeleteMungLai(id) {
+    const x = mungLaiItems.find((y) => y.id === id);
+    if (!x) return;
+    askConfirm('Xóa lượt đi mừng?', 'Xóa "' + x.name + '" (' + moneyVN(x.amount) + ')?', 'Xóa', 'Hủy', () => {
+      mungLaiItems = mungLaiItems.filter((y) => y.id !== id);
+      if (mlEditingId === id) mlEditingId = null;
+      saveLocalLists();
+      resetMungLaiForm();
+      renderTien();
+      toast('Đã xóa lượt đi mừng.');
+    });
+  }
+  // --- Form Phong bì ngoài danh sách ---
+  function resetPhongBiForm() {
+    pbEditingId = null;
+    $('#pbName').value = ''; $('#pbAmount').value = '';
+    $('#pbError').textContent = '';
+    $('#btnPhongBiSubmit').textContent = '+ Thêm phong bì';
+    $('#btnPhongBiCancel').hidden = true;
+    renderTienPhongBi();
+  }
+  function startPhongBiEdit(x) {
+    pbEditingId = x.id;
+    $('#pbName').value = x.name;
+    $('#pbAmount').value = DB.formatAmount(x.amount);
+    $('#pbError').textContent = '';
+    $('#btnPhongBiSubmit').textContent = 'Lưu thay đổi';
+    $('#btnPhongBiCancel').hidden = false;
+    renderTienPhongBi();
+    $('#pbName').focus();
+  }
+  function submitPhongBi() {
+    const errEl = $('#pbError');
+    errEl.textContent = '';
+    const name = ($('#pbName').value || '').trim();
+    if (!name) { errEl.textContent = 'Tên là bắt buộc.'; return; }
+    const amount = DB.parseAmount($('#pbAmount').value);
+    if (amount === null || Number.isNaN(amount) || amount <= 0) { errEl.textContent = 'Số tiền không hợp lệ (chỉ nhập số lớn hơn 0).'; return; }
+    if (pbEditingId) {
+      const x = outsideEnvelopes.find((y) => y.id === pbEditingId);
+      if (!x) { errEl.textContent = 'Không tìm thấy phong bì để sửa.'; return; }
+      Object.assign(x, { name, amount });
+      pbEditingId = null;
+    } else {
+      outsideEnvelopes.push({ id: DB.uid(), name, amount });
+    }
+    saveLocalLists();
+    resetPhongBiForm();
+    renderTien();
+    toast('Đã lưu phong bì ngoài danh sách.');
+  }
+  function askDeletePhongBi(id) {
+    const x = outsideEnvelopes.find((y) => y.id === id);
+    if (!x) return;
+    askConfirm('Xóa phong bì ngoài danh sách?', 'Xóa phong bì của "' + x.name + '" (' + moneyVN(x.amount) + ')?', 'Xóa', 'Hủy', () => {
+      outsideEnvelopes = outsideEnvelopes.filter((y) => y.id !== id);
+      if (pbEditingId === id) pbEditingId = null;
+      saveLocalLists();
+      resetPhongBiForm();
+      renderTien();
+      toast('Đã xóa phong bì ngoài danh sách.');
+    });
+  }
+
   // ---------- Tab ----------
   function showTab(name) {
     $$('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
@@ -1760,6 +2187,7 @@
     if (name === 'caidat') { updateSettingsGate(); updateUndoUI(); }
     if (name === 'khach') renderAllKhach();
     if (name === 'moi') { renderMoi(); fitMoiStage(); }
+    if (name === 'tien') renderTien();
   }
 
   // ---------- Khởi tạo ----------
@@ -1803,6 +2231,8 @@
     $('#btnGroupManageClose').addEventListener('click', closeAll);
     $('#btnGroupSave').addEventListener('click', saveGroupForm);
     $('#btnGroupCancel').addEventListener('click', () => closeOverlay('#groupFormModal'));
+    $('#btnCardNameSave').addEventListener('click', saveCardName);
+    $('#btnCardNameCancel').addEventListener('click', () => closeOverlay('#cardNameModal'));
 
     // Màn Mời (vòng 61): lọc Chưa/Đã mời, xem trước thiệp, xuất PNG.
     // Đổi bộ lọc thì thoát chế độ chi tiết khách (vòng 67).
@@ -1822,6 +2252,56 @@
     window.addEventListener('resize', fitMoiStage);
     window.addEventListener('orientationchange', () => setTimeout(fitMoiStage, 60));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refreshMoiPreview(); fitMoiStage(); });
+
+    // Màn Tiền (vòng 71): lọc tiền khách, CRUD Thu chi / đi mừng / phong bì.
+    $$('[data-tien-filter]').forEach((b) => b.addEventListener('click', () => { tienFilter = b.dataset.tienFilter; renderTienGuests(); }));
+    const tienList = $('#tienGuestList');
+    if (tienList) {
+      tienList.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-tien-guest]');
+        if (row) openGuestForm(row.dataset.tienGuest);
+      });
+      tienList.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('[data-tien-guest]');
+        if (row) { e.preventDefault(); openGuestForm(row.dataset.tienGuest); }
+      });
+    }
+    $$('#ctKindRow [data-ct-kind]').forEach((b) => b.addEventListener('click', () => { chiThuKind = b.dataset.ctKind; renderTienChiThu(); }));
+    $('#btnChiThuSubmit').addEventListener('click', submitChiThu);
+    $('#btnChiThuCancel').addEventListener('click', resetChiThuForm);
+    const ctList = $('#tienChiThuList');
+    if (ctList) ctList.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-ct-edit]');
+      const del = e.target.closest('[data-ct-del]');
+      if (ed) { const x = chiThuItems.find((y) => y.id === ed.dataset.ctEdit); if (x) startChiThuEdit(x); }
+      if (del) askDeleteChiThu(del.dataset.ctDel);
+    });
+    $('#btnMungLaiSubmit').addEventListener('click', submitMungLai);
+    $('#btnMungLaiCancel').addEventListener('click', resetMungLaiForm);
+    const mlList = $('#tienMungLaiList');
+    if (mlList) mlList.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-ml-edit]');
+      const del = e.target.closest('[data-ml-del]');
+      if (ed) { const x = mungLaiItems.find((y) => y.id === ed.dataset.mlEdit); if (x) startMungLaiEdit(x); }
+      if (del) askDeleteMungLai(del.dataset.mlDel);
+    });
+    $('#btnPhongBiSubmit').addEventListener('click', submitPhongBi);
+    $('#btnPhongBiCancel').addEventListener('click', resetPhongBiForm);
+    const pbList = $('#tienPhongBiList');
+    if (pbList) pbList.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-pb-edit]');
+      const del = e.target.closest('[data-pb-del]');
+      if (ed) { const x = outsideEnvelopes.find((y) => y.id === ed.dataset.pbEdit); if (x) startPhongBiEdit(x); }
+      if (del) askDeletePhongBi(del.dataset.pbDel);
+    });
+    // Gõ tiền: hiện lại có dấu phân cách nghìn khi đọc được số.
+    ['#gfAmount', '#ctAmount', '#mlAmount', '#pbAmount'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.addEventListener('input', () => formatMoneyInput(el));
+    });
+    const mlDate = $('#mlDate');
+    if (mlDate) mlDate.value = todayLocalISO();
 
     // Banner cập nhật
     const btnBanner = $('#btnUpdateBanner');
@@ -1893,6 +2373,7 @@
         pendingImport = null; pendingImportValidated = null;
         renderImportReport(report);
         renderGuestList();
+        renderTien();
         updateUndoUI();
         toast('Đã gộp dữ liệu từ file sao lưu.');
       }).catch((err) => {
@@ -1939,6 +2420,7 @@
         const report = await applyReplace(data, pendingImportValidated);
         pendingImport = null; pendingImportValidated = null; replaceReady = false;
         renderImportReport(report);
+        renderTien();
         updateUndoUI();
         toast('Đã thay thế dữ liệu. Muốn quay lại thì vào Cài đặt bấm Hoàn tác lần nhập gần nhất.');
       } catch (err) {
@@ -1979,6 +2461,7 @@
           mungLaiItems = ml;
           if (cs !== null) customStatuses = cs;
           await load();
+          renderTien();
           clearUndoSnapshot(); updateUndoUI(); closeAll();
           toast('Đã hoàn tác về bản chụp trước lần nhập.');
         } catch (err) {
@@ -2013,7 +2496,7 @@
     APP_VERSION, DT2_BASE, HONORIFICS, SHEET_API_URL,
     linkDisplayName, familyNameFromCouple, isFamilyGroup, linkGuestName, buildInviteLink,
     validateBackupFile, detectPronoun, normSearch, snapshotCurrentData,
-    sheetPost,
+    sheetPost, calcTienSummary,
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

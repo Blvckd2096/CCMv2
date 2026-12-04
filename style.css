@@ -99,7 +99,7 @@ button {
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .btn-row button { flex: 1; }
 .link-btn { background: none; border: none; color: var(--accent-ink); min-height: 44px; }
-input[type="password"], input[type="text"], input[type="search"], input[type="number"], select {
+input[type="password"], input[type="text"], input[type="search"], input[type="number"], input[type="date"], select {
   width: 100%;
   min-height: 44px;
   font-size: 16px;
@@ -302,7 +302,32 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
   z-index: 100;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* Trạng thái đồng bộ: dòng thông báo nổi bật (không còn chữ nhỏ mờ) để
+   đang ghi/lỗi nhìn thấy ngay khi bấm nút trên màn So sánh. */
+#syncStatus {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
 .app-footer { padding: 8px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); text-align: center; }
+
+/* ---------- Màn Tiền (vòng 71) ---------- */
+.text-btn {
+  background: none;
+  border: none;
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 15px;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.text-btn.danger { color: var(--danger); }
+.tien-row-amount { text-align: right; white-space: nowrap; flex: none; }
 
 /* ---------- Đồng bộ Sheet (vòng 63) ---------- */
 #syncSummary { font-weight: 600; }

@@ -4,8 +4,8 @@ Link live: <https://blvckd2096.github.io/CCMv2/> (đã đẩy code v1 04/12,
 Pages đã bật, đã kiểm chứng mở được + giống hệt file đã đẩy).
 
 Chạy từng bước theo thứ tự, trên iPhone thật. Đợt này làm bước 1-8,
-11-12; **bỏ qua bước 9** (màn Tiền chưa làm, chưa ghi được tiền mới) và
-**bước 10** (chưa deploy file server v2). Mỗi bước ghi: làm gì, kỳ vọng
+11-12; **bỏ qua bước 9** (màn Tiền làm xong ở v3, chờ đẩy v3 lên Pages
+mới thử được) và **bước 10** (chưa deploy file server v2). Mỗi bước ghi: làm gì, kỳ vọng
 thấy gì, nếu sai thì báo lại cái gì. **Chụp ảnh màn hình mỗi bước lỗi
 gửi cho em.**
 
@@ -77,22 +77,93 @@ gửi cho em.**
   đổi theo.
 - Nếu sai: ghi rõ chạm rồi có đổi không, có cần chạm 2 lần không.
 
-## Bước 9 — Ghi tiền mừng (BỎ QUA đợt này)
+## Bước 9 — Ghi tiền mừng (CHỈ SAU khi đẩy v3 lên Pages)
 
-- **Chưa chạy được:** màn Tiền chưa làm (tab Tiền còn trống 'Chưa có —
-  sẽ làm ở vòng sau'), chưa ghi được tiền mới. Tiền đã có trong file sao
-  lưu thì kiểm tra ở bước 2 (số tiền hiện trên thẻ khách). Ghi tiền mới
-  chờ vòng làm màn Tiền.
+- Làm: mở tab Tiền. Xem tóm tắt: Tổng tiền mừng đã nhận, Đã ghi/Chưa
+  ghi tiền, Tổng thu/chi/dự kiến chi, Còn lại, Sổ mình đi mừng.
+- Làm: bấm một khách trong 'Ghi tiền theo khách', nhập tiền mừng (vd
+  500000), chọn 'Mình đi mừng', Lưu. Kỳ vọng: thẻ khách hiện số tiền,
+  tóm tắt đổi theo (Tổng tiền đã nhận tăng, số Chưa ghi giảm 1).
+- Làm: lọc 'Chưa ghi' — kỳ vọng chỉ còn khách chưa ghi tiền; lọc 'Đã
+  ghi' — kỳ vọng chỉ còn khách đã ghi tiền.
+- Làm: thêm 1 dòng Thu chi (loại Chi, vd 200000), 1 lượt Sổ mình đi
+  mừng (vd 500000), 1 phong bì ngoài danh sách (vd 400000). Kỳ vọng:
+  Tổng chi và Còn lại đổi theo; Sổ mình đi mừng KHÔNG làm tăng Tổng
+  tiền đã nhận; phong bì ngoài làm tăng Tổng tiền đã nhận.
+- Làm: đóng app rồi mở lại. Kỳ vọng: tiền vừa ghi vẫn còn đủ.
+- Nếu sai: ghi rõ mục nào sai, số nào lệch, có mất sau khi mở lại không.
 
 ## Bước 10 — Đồng bộ Sheet (CHỈ SAU khi deploy v2 + 4 bước needKey đã đạt)
 
+- TRƯỚC KHI bấm 'Ghi lên Sheet' lần đầu: sao lưu tab 'Link mời' bằng
+  tay (nhân đôi tab trong Google Sheets), vì lần ghi sẽ sửa dữ liệu thật
+  trên Sheet (vd chuẩn hóa bên về 'trai'/'gai'). Server v2 cũng được
+  thiết kế để tự sao lưu tab cùng ngày trước mỗi lần ghi, nhưng CHƯA
+  kiểm chứng được (server chưa deploy) — đừng dựa vào nó, cứ sao lưu tay.
+- Trong lúc bấm ghi, đừng dùng trang cũ hay máy khác ghi Sheet cùng lúc.
 - Làm: Cài đặt → Đồng bộ Sheet → So sánh với Sheet, thử 1 dòng 'Ghi
   lên Sheet' (khách giả) rồi 1 dòng 'Lấy từ Sheet'.
 - Kỳ vọng: màn So sánh hiện đúng các dòng khác nhau; bấm từng dòng thì
   chỉ dòng đó đổi; sai mã thì báo rõ, không ghi gì.
+- Màn So sánh phải hiện rõ từng chỗ khác TRƯỚC nút 'Ghi lên Sheet' (ví
+  dụ dòng 'Bên: máy "Nhà trai" / Sheet "Nhà gái"' nếu bên khác nhau) —
+  kiểm tra thấy dòng đó rồi mới bấm ghi; nếu có dòng bên lạ thì màn phải
+  hiện nguyên văn giá trị trên Sheet.
+- Thử bên lạ thật: trên Sheet, sửa ô Bên của 1 dòng (CHỈ dùng khách
+  giả, không dùng khách thật) thành 'khac', rồi So sánh lại trên iPhone — dòng đó phải hiện
+  'khac (không phải trai/gái)' (từ v3; bản live v2 hiện 'Nhà gái' theo
+  hành vi cũ — đúng với v2, không phải lỗi mới). Sau đó bấm 'Ghi lên Sheet' cho dòng đó
+  để đưa bên về lại 'trai'/'gai' (hoặc sửa lại ô Bên trên Sheet bằng tay).
 - Nếu sai: ghi rõ bước nào lỗi, chữ báo lỗi hiện ra là gì.
 - **Chưa deploy v2 hoặc chưa xong 4 bước kiểm chứng needKey thì BỎ QUA
-  bước này, không thử.**
+  bước này, không thử.** Đã deploy v2 + 4 bước đạt ngày 04/12 ~15:41 — làm được bước này.
+
+Chi tiết từng bước (04/12, sau khi deploy v2 + 4 bước needKey đạt):
+
+A. Chuẩn bị — làm trước khi bấm ghi lần đầu
+1. Sao lưu tay tab 'Link mời': mở Google Sheets trên laptop → chuột
+   phải tab 'Link mời' → Duplicate. Kiểm tra đã có tab copy rồi mới làm
+   tiếp. (Sao lưu tự động của server CHƯA kiểm chứng — đừng dựa vào nó.)
+2. Trên iPhone, mở app CCMv2 → Cài đặt → nhập mã quản lý, tick 'Nhớ
+   mã' (máy của anh) → Lưu. Nếu đã nhập từ trước thì bỏ qua.
+3. Trong lúc bấm ghi, đừng dùng trang cũ (thiệp tay/CCM cũ) hay máy
+   khác ghi Sheet cùng lúc.
+
+B. Tạo khách giả (làm 1 lần)
+4. Tab Khách → thêm khách mới: tên 'Khách Giả' (tên giả bất kỳ, KHÔNG
+   dùng tên khách thật), bên Nhà trai, nhóm bất kỳ, chưa mời.
+5. Cài đặt → Đồng bộ Sheet → bấm 'So sánh với Sheet' → tìm dòng khách
+   giả trong mục 'chỉ có trên máy' → bấm 'Thêm lên Sheet'. Kỳ vọng:
+   khách giả xuất hiện trên Sheet.
+
+C. Thử ghi + lấy bình thường
+6. Sửa tên khách giả trên máy (vd thêm số 2) → So sánh lại → màn So
+   sánh phải hiện rõ chỗ khác TRƯỚC nút 'Ghi lên Sheet' (vd 'Tên: máy
+   ... / Sheet ...') → bấm 'Ghi lên Sheet' cho dòng đó. Kỳ vọng: chỉ
+   dòng đó đổi trên Sheet, các dòng khác không đổi.
+7. Sửa 1 ô trên Sheet cho khách giả (vd đổi tên trên Sheet) → So sánh
+   lại → bấm 'Lấy từ Sheet' cho dòng đó. Kỳ vọng: tên trên máy đổi theo
+   Sheet.
+8. Thử sai mã: nhập mã sai trong Cài đặt → bấm So sánh → phải báo lỗi
+   rõ ràng, không ghi gì lên Sheet. Xong nhập lại mã đúng.
+
+D. Thử bên lạ 'khac' (CHỈ khách giả, không dùng khách thật)
+9. Trên Sheet: sửa ô Bên của dòng khách giả thành 'khac' (chỉ sửa dòng
+   khách giả).
+10. Trên iPhone: So sánh lại → LƯU Ý THEO PHIÊN BẢN: bản live v2 CHƯA
+    có fix hiển thị bên lạ (vòng 76, chỉ có ở v3) nên dòng khách giả sẽ
+    hiện Sheet 'Nhà gái' (hành vi cũ) — ĐÚNG với v2, không phải lỗi mới;
+    từ v3 trở đi mới phải hiện 'khac (không phải trai/gái)'. Kiểm tra
+    thấy dòng khách giả trong mục 'Khác nhau' rồi mới bấm ghi.
+11. Bấm 'Ghi lên Sheet' cho dòng đó. Kỳ vọng: server nhận và ô Bên trên
+    Sheet trở về 'trai' (app gửi bên 'trai' từ máy, không gửi 'khac').
+    Nếu hiện lỗi 'invalid' thì dừng, chụp ảnh gửi em.
+12. Dọn dẹp: xóa dòng khách giả trên Sheet bằng tay + xóa khách giả
+    trong app, để dữ liệu thật sạch.
+
+E. Nếu sai ở bước nào: ghi rõ bước số mấy, chữ báo lỗi hiện ra là gì,
+chụp ảnh màn hình gửi em, kèm theo mở app bằng Safari hay biểu tượng
+màn hình chính.
 
 ## Bước 11 — Banner cập nhật (nếu có bản mới)
 
@@ -112,6 +183,24 @@ gửi cho em.**
   thể khác nhau (đặc biệt sao chép link, chia sẻ, banner cập nhật).
 - **Không suy rộng:** chỉ kết luận "đã thử bằng Safari" cho đúng cách đã
   thử, không nói "đã thử trên iPhone" chung chung khi chỉ thử 1 cách.
+
+## Bước 13 — Tên trên thiệp (CHỈ SAU khi đẩy v3 lên Pages)
+
+- Làm (CHỈ dùng khách giả): ở tab Mời, bấm nút **Sửa tên trên thiệp**
+  trên thẻ khách giả, gõ tên ngắn (ví dụ tên đã lưu "Khách Giả lái xe"
+  thì gõ "Khách Giả"), bấm **Lưu tên trên thiệp**.
+- Kỳ vọng: thẻ khách vẫn hiện tên đã lưu đầy đủ (để nhận diện), kèm
+  dòng "Tên trên thiệp: …" với tên ngắn; link mời và khung xem trước
+  thiệp dùng tên ngắn, không còn chữ gợi nhớ.
+- Làm: sang tab Khách, mở form sửa khách giả đó (bấm ⋯ rồi **Sửa**).
+- Kỳ vọng: form hiện dòng nhắc "Tên trên thiệp đang là …, không đổi
+  theo." — sửa tên khách trong form KHÔNG làm đổi tên trên thiệp.
+- Làm: mở hộp **Sửa tên trên thiệp** lại, xóa trắng ô nhập rồi bấm Lưu.
+- Kỳ vọng: dòng "Tên trên thiệp" biến mất, link và thiệp trở về tên
+  khách đã lưu đầy đủ.
+- **Lưu ý:** tên trên thiệp chỉ lưu trên máy này, không lên Sheet —
+  đổi máy hoặc xóa dữ liệu trình duyệt là mất tên riêng (xem HUONG-DAN.md
+  mục "Tên trên thiệp"); file sao lưu JSON thì có giữ tên riêng.
 
 ---
 

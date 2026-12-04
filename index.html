@@ -178,7 +178,79 @@
   </section>
 
   <section id="tab-tien" class="tab-panel">
-    <p class="muted">Chưa có — sẽ làm ở vòng sau.</p>
+    <section class="card">
+      <h3>Tóm tắt tiền mừng</h3>
+      <div class="combined" id="tienSummary"></div>
+      <p class="muted small">Tiền mừng chỉ lưu trên máy này, không lên Sheet và không hiện ở màn đồng bộ.</p>
+    </section>
+
+    <section class="card">
+      <h3>Ghi tiền theo khách</h3>
+      <div class="moi-counts" role="group" aria-label="Lọc theo tiền mừng">
+        <button type="button" class="moi-count active" data-tien-filter="all">Tất cả (<span id="tienCountAll">0</span>)</button>
+        <button type="button" class="moi-count" data-tien-filter="no">Chưa ghi (<span id="tienCountNo">0</span>)</button>
+        <button type="button" class="moi-count" data-tien-filter="yes">Đã ghi (<span id="tienCountYes">0</span>)</button>
+      </div>
+      <div id="tienGuestList"></div>
+    </section>
+
+    <section class="card">
+      <h3>Thu chi đám cưới</h3>
+      <div class="combined" id="tienChiThuTotals"></div>
+      <label class="field-label" for="ctName">Tên mục *</label>
+      <input type="text" id="ctName" autocomplete="off" placeholder="Ví dụ: Thuê bàn ghế" maxlength="100">
+      <label class="field-label" for="ctAmount">Số tiền (VNĐ) *</label>
+      <input type="text" id="ctAmount" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 200000">
+      <label class="field-label">Loại</label>
+      <div class="moi-counts" id="ctKindRow">
+        <button type="button" class="moi-count active" data-ct-kind="chi">Chi</button>
+        <button type="button" class="moi-count" data-ct-kind="thu">Thu</button>
+        <button type="button" class="moi-count" data-ct-kind="du-kien">Dự kiến chi</button>
+      </div>
+      <label class="field-label" for="ctNote">Ghi chú (tùy chọn)</label>
+      <input type="text" id="ctNote" autocomplete="off" placeholder="Ghi chú" maxlength="200">
+      <p id="ctError" class="error-text"></p>
+      <div class="btn-row">
+        <button type="button" id="btnChiThuSubmit" class="btn-primary">+ Thêm mục</button>
+        <button type="button" id="btnChiThuCancel" class="btn-secondary" hidden>Hủy sửa</button>
+      </div>
+      <div id="tienChiThuList"></div>
+    </section>
+
+    <section class="card">
+      <h3>Sổ mình đi mừng</h3>
+      <div class="combined" id="tienMungLaiTotals"></div>
+      <label class="field-label" for="mlName">Tên người mình mừng *</label>
+      <input type="text" id="mlName" autocomplete="off" placeholder="Ví dụ: Bạn thân" maxlength="100">
+      <label class="field-label" for="mlAmount">Số tiền (VNĐ) *</label>
+      <input type="text" id="mlAmount" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 500000">
+      <label class="field-label" for="mlOccasion">Dịp</label>
+      <select id="mlOccasion"></select>
+      <label class="field-label" for="mlDate">Ngày</label>
+      <input type="date" id="mlDate">
+      <label class="field-label" for="mlNote">Ghi chú (tùy chọn)</label>
+      <input type="text" id="mlNote" autocomplete="off" placeholder="Ghi chú" maxlength="200">
+      <p id="mlError" class="error-text"></p>
+      <div class="btn-row">
+        <button type="button" id="btnMungLaiSubmit" class="btn-primary">+ Thêm vào sổ</button>
+        <button type="button" id="btnMungLaiCancel" class="btn-secondary" hidden>Hủy sửa</button>
+      </div>
+      <div id="tienMungLaiList"></div>
+    </section>
+
+    <section class="card">
+      <h3>Phong bì ngoài danh sách</h3>
+      <label class="field-label" for="pbName">Tên *</label>
+      <input type="text" id="pbName" autocomplete="off" placeholder="Ví dụ: Bạn của bố" maxlength="100">
+      <label class="field-label" for="pbAmount">Số tiền (VNĐ) *</label>
+      <input type="text" id="pbAmount" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 400000">
+      <p id="pbError" class="error-text"></p>
+      <div class="btn-row">
+        <button type="button" id="btnPhongBiSubmit" class="btn-primary">+ Thêm phong bì</button>
+        <button type="button" id="btnPhongBiCancel" class="btn-secondary" hidden>Hủy sửa</button>
+      </div>
+      <div id="tienPhongBiList"></div>
+    </section>
   </section>
 
   <section id="tab-caidat" class="tab-panel">
@@ -224,9 +296,8 @@
       <section class="card">
         <h3>Đồng bộ Sheet</h3>
         <p class="muted small">So sánh danh sách trên máy với danh sách trên Sheet rồi ghi từng dòng có duyệt. Tiền mừng không lên Sheet và không hiện ở màn này. Mọi thao tác đọc/ghi danh sách đều cần mã khóa quản lý.</p>
-        <p class="muted small"><b>Đồng bộ chưa dùng được trên bản live</b> — chờ deploy server v2 và chạy xong 4 bước kiểm chứng cổng khóa (xem README). (Dòng này tạm thời, gỡ sau khi deploy v2.)</p>
         <button type="button" id="btnSyncCompare" class="btn-primary">So sánh với Sheet</button>
-        <p id="syncStatus" class="muted small" hidden></p>
+        <p id="syncStatus" hidden></p>
         <div id="syncRetryRow" hidden><button type="button" id="btnSyncRetry" class="btn-secondary">Thử lại</button></div>
         <div id="syncResults" hidden>
           <p id="syncSummary"></p>
@@ -247,7 +318,7 @@
 </main>
 
 <footer class="app-footer">
-  <p class="muted small">Quản lý cưới • Phiên bản v2</p>
+  <p class="muted small">Quản lý cưới • Phiên bản v3</p>
 </footer>
 
 <!-- Hộp thêm/sửa khách -->
@@ -289,12 +360,17 @@
     <input type="number" id="gfPeopleCount" min="1" max="99" placeholder="Ví dụ: 2">
     <label class="field-label" for="gfNote">Ghi chú (tùy chọn)</label>
     <input type="text" id="gfNote" autocomplete="off" placeholder="Ghi chú" maxlength="200">
+    <label class="field-label" for="gfAmount">Tiền mừng (VNĐ, tùy chọn)</label>
+    <input type="text" id="gfAmount" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 500000">
+    <label class="field-label" for="gfReturned">Mình đi mừng</label>
+    <select id="gfReturned"></select>
     <label class="check-row"><input type="checkbox" id="gfInvited"> Đã mời</label>
     <div id="gfInviteWarning" class="report" hidden>
       <p><b>Khách này đã nhận link mời.</b> Link cũ vẫn mở được và vẫn hiện tên cũ.</p>
       <p>Tên trong link đã gửi: <b id="gfOrigName"></b></p>
       <p>Muốn hiện tên mới thì tạo link mới và gửi lại (xem nút Tạo link mới ở màn Mời).</p>
     </div>
+    <p id="gfCardNameNote" class="muted small" hidden>Tên trên thiệp đang là “<b id="gfCardNameValue"></b>”, không đổi theo.</p>
     <p id="gfError" class="error-text"></p>
     <div class="btn-row">
       <button type="button" id="btnGuestSave" class="btn-primary">Lưu khách</button>
@@ -314,6 +390,24 @@
     <p id="grError" class="error-text"></p>
     <div class="btn-row">
       <button type="button" id="btnGroupSave" class="btn-primary">Lưu nhóm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp sửa tên trên thiệp: tên riêng cho thiệp/link, không đổi tên khách đã lưu -->
+<div id="cardNameModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Sửa tên trên thiệp</h2>
+      <button type="button" id="btnCardNameCancel" class="btn-secondary">Đóng ✕</button>
+    </div>
+    <p id="cardNameGuest" class="muted small"></p>
+    <p class="muted small">Tên này chỉ hiện trên thiệp và trong link mời, không đổi tên khách đã lưu (tên gợi nhớ vẫn hiện trong app để nhận diện). Để trống thì dùng tên khách đã lưu.</p>
+    <label class="field-label" for="cardNameInput">Tên trên thiệp</label>
+    <input type="text" id="cardNameInput" autocomplete="off" placeholder="Ví dụ: A Long" maxlength="100">
+    <p id="cardNameError" class="error-text"></p>
+    <div class="btn-row">
+      <button type="button" id="btnCardNameSave" class="btn-primary">Lưu tên trên thiệp</button>
     </div>
   </div>
 </div>

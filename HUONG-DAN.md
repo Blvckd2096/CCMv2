@@ -12,16 +12,42 @@ cần tài khoản.
    - Khách là vợ chồng đi chung 1 thiệp thì gõ tên dạng
      "Anh X - Chị Y" (app tự làm link "Gia đình anh X chị Y").
    - Thêm xong thì khách nằm trong danh sách, chưa mời.
-2. **Tạo link mời** — Vào tab **Mời**, bấm tên khách để xem trước thiệp,
-   bấm **Sao chép link** rồi gửi link qua Zalo/Messenger cho khách.
+2. **Tạo link mời** — Vào tab **Mời**, bấm tên khách (hoặc nút **Xem trước
+   thiệp** trên thẻ khách) để xem trước thiệp, bấm **Sao chép link** rồi
+   gửi link qua Zalo/Messenger cho khách.
    - Link gửi đi mở ra đúng trang thiệp cưới (trang cũ, không đổi).
    - Link đã gửi rồi thì ĐỪNG sửa tên khách. Nếu lỡ sửa tên, app hiện
      nút **Tạo link mới** — bấm thì link cũ vẫn mở được nhưng hiện tên cũ,
      link mới hiện tên mới. Gửi lại link mới cho khách.
+   - Muốn thiệp hiện tên ngắn gọn hơn tên đã lưu (ví dụ tên đã lưu là
+     "A Long lái xe" chỉ để nhận diện, thiệp chỉ hiện "A Long") thì bấm
+     nút **Sửa tên trên thiệp** trên thẻ khách — xem mục "Tên trên thiệp"
+     dưới đây.
 3. **Đánh dấu đã mời** — Sau khi gửi link, bấm nút **Chưa mời** trên thẻ
    khách để đổi thành **Đã mời ✓**. Làm vậy để biết ai đã gửi, ai chưa.
-4. **Ghi tiền mừng** — Vào tab **Tiền** (sẽ làm ở vòng sau), chọn khách,
-   nhập số tiền khách mừng. Tiền chỉ lưu trên máy này, không đưa lên mạng.
+4. **Ghi tiền mừng** — Vào tab **Tiền**, chọn khách, nhập số tiền khách
+   mừng. Tab Tiền có 5 mục: tóm tắt (tổng nhận, đã ghi/chưa ghi, còn
+   lại), ghi tiền theo khách, thu chi, sổ mình đi mừng, phong bì ngoài.
+   Tiền chỉ lưu trên máy này, không đưa lên mạng.
+
+## Tên trên thiệp (tên riêng cho thiệp)
+
+- Tên khách đã lưu có thể kèm chữ gợi nhớ để nhận diện (ví dụ "A Long
+  lái xe") — chữ gợi nhớ đó chỉ để nhận diện trong app, không lên thiệp.
+- Muốn thiệp và link mời hiện tên khác (ví dụ chỉ "A Long") thì bấm nút
+  **Sửa tên trên thiệp** trên thẻ khách ở tab **Mời**, gõ tên muốn hiện
+  trên thiệp rồi bấm **Lưu tên trên thiệp**. Tên khách đã lưu KHÔNG đổi;
+  thẻ khách vẫn hiện tên đã lưu để nhận diện, kèm dòng "Tên trên thiệp: …".
+- Sửa tên khách trong tab **Khách** không làm đổi tên trên thiệp. Nếu
+  khách đó có tên trên thiệp riêng, form sửa sẽ hiện dòng nhắc "Tên trên
+  thiệp đang là …, không đổi theo" — muốn đổi thì bấm nút **Sửa tên trên
+  thiệp** ở tab **Mời**.
+- **Tên trên thiệp chỉ lưu trên máy này, không lên Sheet.** Đổi máy khác
+  hoặc xóa dữ liệu trình duyệt là mất tên riêng — lúc đó thiệp lại hiện
+  tên khách đã lưu. Muốn giữ thì xuất file sao lưu JSON (xem mục "Sao lưu
+  trước khi làm gì lớn") rồi nhập lại trên máy mới — file sao lưu có giữ
+  tên trên thiệp. Trên Sheet, cột "Tên" vẫn là tên khách đã lưu, cột
+  "Tên gốc" là tên trong link đã gửi (tức tên trên thiệp lúc gửi).
 
 ## Mã khóa quản lý
 
@@ -35,6 +61,11 @@ cần tài khoản.
   đổi mã mới.
 - Bấm **Quên mã trên máy này** khi không muốn máy đó nhớ mã nữa (chỉ xóa
   trên máy đó, mã vẫn còn dùng được ở máy khác).
+- Nếu máy báo "Máy chủ đang tạm khóa vì thử sai mã nhiều lần — đợi 15
+  phút rồi bấm Thử lại" thì chỉ cần đợi 15 phút rồi gõ lại mã đúng — mã
+  đúng luôn mở được, không bị khóa. Nếu gõ nhầm mã trong lúc máy đang
+  khóa thì sẽ thấy câu này thay vì câu mã sai; cứ đợi hết 15 phút rồi gõ
+  lại mã đúng.
 
 ## Sao lưu trước khi làm gì lớn
 

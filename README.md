@@ -183,6 +183,11 @@ KHÔNG deploy v2, báo lại cho em ngay.** Cả 4 bước phải xong TRƯỚC 
 thử đồng bộ trên iPhone. Thứ tự: duyệt file v2 → deploy → 4 bước này →
 mới thử đồng bộ.
 
+**Thử thật kịch bản khóa 10 lần (sau khi deploy v2):** (1) chạy xong 4 bước
+needKey trên đây; (2) CHỈ SAU khi 4 bước qua mới thử khóa 10 lần, và CHỈ
+trên bản deploy thử hoặc lúc anh sẵn sàng đợi 15 phút; (3) sau khi thử
+xong, gõ đúng mã MỘT lần để đặt lại bộ đếm; (4) rồi mới đẩy v2.
+
 *Chưa chạy được trên máy em: VM không ra mạng ngoài (trình duyệt
 Playwright fetch cả google.com cũng lỗi); curl kẹt ở 302 → 405 nên
 không đi qua được redirect POST của Apps Script. Đây là giới hạn của
@@ -488,7 +493,9 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
   lọc rỗng thì trả {ok:false, error:'empty'}, KHÔNG lấy khóa, KHÔNG sao
   lưu, KHÔNG xóa gì. Vòng lặp trong khóa ghi mảng ĐÃ LỌC, giữ guard
   continue như cũ cho an toàn. updateGuest/clearGuestLinks KHÔNG đổi.
-  Kiểm tra bằng node --check.
+  Kiểm tra bằng node --check. Lệch nhỏ còn lại (điểm 1 vòng 69): lọc có
+  trim nhưng khi ghi str() không trim — tên chỉ gồm khoảng trắng đã bị
+  loại ở bước lọc, còn tên có khoảng trắng đầu/cuối vẫn được ghi nguyên văn.
 - **"Chỉ project 'DnT-v2' ghi Sheet này" là GIẢ ĐỊNH chưa kiểm chứng**
   (mục 'Rủi ro còn lại' mục 2): em không xem được các project Apps
   Script khác của anh — anh xác nhận giúp có project nào khác ghi Sheet
@@ -513,6 +520,199 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 - **KHÔNG ĐẨY v2 lên CCMv2 trong vòng này.** Live link đang chạy v1
   (kiểm chứng version.json live = v1).
 
+## Phạm vi vòng 71 — màn Tiền + đóng băng v2, CHƯA ĐẨY
+
+- **Đóng băng v2 trước khi sửa:** copy toàn bộ `~/workspace/quan-ly-cuoi/`
+  sang `~/workspace/quan-ly-cuoi-v2-frozen/` (13 file, version.json vẫn
+  v2, md5 index.html + app.js khớp bản gốc, diff rỗng). Đây là nguồn đẩy
+  v2 sau khi server v2 qua 4 bước needKey; bản làm việc sang v3 (màn Tiền).
+- **Màn Tiền** (thay stub 'Chưa có — sẽ làm ở vòng sau.' ở tab Tiền),
+  công thức chép đúng CCM (`cuoi-chung-minh/app.js`): Tóm tắt — Tổng tiền
+  mừng đã nhận = tổng phong bì khách (amount > 0) + phong bì ngoài danh
+  sách, chia Nhà trai/Nhà gái/ngoài danh sách + trung bình/phong bì; Đã
+  ghi tiền = khách có amount !== null (kể cả 0đ), Chưa ghi = amount null;
+  Xóa khách có amount = 0 (đã ghi 0đ) KHÔNG hiện cảnh báo tiền là CHỦ Ý
+  — 0đ không mất số tiền nào, chỉ cảnh báo khi amount > 0 (vòng 72);
+  Tổng thu/Tổng chi/Dự kiến chi theo kind chiThu; Còn lại chốt sổ = Tổng
+  phong bì − Tổng chi − Dự kiến chi; Sổ mình đi mừng riêng (tổng + số
+  lượt, KHÔNG trộn vào tiền nhận). Ghi tiền theo khách (bấm thẻ mở form
+  sửa khách đã thêm trường Tiền mừng + Mình đi mừng; lọc Tất cả/Chưa
+  ghi/Đã ghi). Thu chi đám cưới (CRUD, kind chi/thu/du-kien, Tổng =
+  Thu − Chi − Dự kiến chi). Sổ mình đi mừng (CRUD, dịp = trạng thái trừ
+  'cho', ngày mặc định hôm nay). Phong bì ngoài danh sách (CRUD). Tiền
+  CHỈ ở trên máy (LocalStorage qlc_chi_thu/qlc_mung_lai/qlc_phong_bi_ngoai
+  + amount trên khách), KHÔNG BAO GIỜ lên Sheet (payload đồng bộ chỉ có
+  id/tên/xưng hô/bên/nhóm/Đã mời/tên gốc — test kiểm chứng). Nhập file
+  sao lưu CCM v2 đưa đủ 3 mục tiền vào app (luồng nhập hiện có đã đủ,
+  không sửa).
+- **Tăng phiên bản lên v3 trong bản làm việc** (version.json {"version":
+  "v3"}, APP_VERSION='v3', cache service worker 'quan-ly-cuoi-v3' — cả 3
+  cùng lúc; footer "Phiên bản v3"). Bản đóng băng v2 giữ nguyên v2.
+  Test version cập nhật theo (mô phỏng banner v2 → v3).
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1
+  (kiểm chứng version.json live = v1). Bước 9 checklist thử tay (ghi
+  tiền) làm được từ v3 — chờ đẩy v3 mới thử trên iPhone thật.
+
+## Phạm vi vòng 73 — chống dò mã (brute-force), CHƯA ĐẨY
+
+- **Server** (file server nháp `thiep-backend-apps-script-UPDATEGUEST-v2.gs`,
+  CHƯA DEPLOY — file ĐỔI trong vòng này, deploy BẢN MỚI này sau khi Claude
+  duyệt): giới hạn 10 lần thử sai mã trong 15 phút thì khóa tạm, trả mã
+  lỗi mới 'locked'. Bộ đếm lưu ở CacheService (script cache), KHÔNG ở
+  trình duyệt, KHÔNG ở Sheet: 2 giá trị, TTL 900 giây — số lần sai trong
+  cửa sổ hiện tại + thời điểm lần sai đầu tiên. Quá 15 phút kể từ lần sai
+  đầu thì cửa sổ tự hết, bộ đếm về 0. needKey kiểm tra mã TRƯỚC rồi mới
+  đếm: mã ĐÚNG thì luôn cho qua và ĐẶT LẠI bộ đếm về 0 (dù đang trong thời
+  gian khóa — anh gõ đúng mã không bao giờ bị khóa, kể cả khi kẻ khác vừa
+  dò sai 10 lần); chỉ mã SAI mới tăng bộ đếm; lần sai thứ 10 trong cửa sổ
+  trả {ok:false, error:'locked'}, các lần sai tiếp theo trong cửa sổ cũng
+  trả 'locked'. Tăng bộ đếm nguyên tử bằng LockService (khóa ngắn, timeout
+  3 giây): không lấy được khóa thì vẫn trả 'key' như cũ, KHÔNG chặn request
+  (bộ đếm fail-open — không bao giờ chặn mã đúng vì lỗi khóa/bộ nhớ đệm).
+  Mở khóa: đợi hết 15 phút, không có khóa vĩnh viễn; đổi MANAGER_KEYS
+  không mở khóa ngay (bộ đếm theo cửa sổ thời gian), nhưng mã đúng sau khi
+  đổi vẫn qua được vì mã đúng luôn được kiểm tra trước. Mọi action cần mã
+  đều qua needKey nên đếm CHUNG cho mọi action. Mọi giá trị trả về khác
+  giữ nguyên; logic updateGuest/sync không đổi.
+- **Client mới** (app.js, bản làm việc v3): syncErrorText thêm nhánh
+  error === 'locked' → "Máy chủ đang tạm khóa vì thử sai mã nhiều lần —
+  đợi 15 phút rồi bấm Thử lại." Lỗi 'locked' là phản hồi JSON nên sheetPost
+  KHÔNG tự gửi lại (chỉ thử lại 1 lần khi fetch lỗi, như cũ); mã khóa đã
+  lưu trên máy KHÔNG bị xóa khi gặp 'locked' — chỉ xóa khi gặp 'key' (mã
+  sai thật). Nút Thử lại vẫn bấm tay, không tự chạy.
+- **Thiệp tay live + CCM cũ (chỉ đọc, không sửa):** gặp 'locked' đều hiện
+  lỗi chung chung cho anh bấm lại, KHÔNG xóa mã đã lưu, KHÔNG tự gửi lại
+  (thiệp tay: loadOnline/persistAll hiện câu chung chung; CCM: màn So sánh
+  hiện "Sheet đang bận hoặc máy chủ lỗi. Bấm Thử lại sau ít phút."). Sửa
+  trang live là việc riêng, không làm trong vòng này.
+- **Test mới:** test-chong-do-ma.py (server, stub LockService/CacheService/
+  PropertiesService, nạp needKey từ file .gs) + test-dong-bo-locked.py
+  (client, mock /exec trả 'locked'). Chạy lại toàn bộ test tới khi xanh
+  hết, log ket-qua-v73.txt (tự khớp nhờ runner chay-tat-ca.py đã sửa —
+  không sửa tay dòng tổng).
+- **Thứ tự deploy không đổi:** deploy bản server v2 MỚI này (đã thêm chống
+  dò mã) → 4 bước needKey trên laptop → thử khóa 10 lần (chỉ sau khi 4
+  bước qua; thử xong gõ đúng mã một lần để đặt lại bộ đếm — xem mục
+  'Thử thật kịch bản khóa 10 lần' ở trên) → kiểm tra link mời cũ +
+  RSVP/lời chúc → đạt rồi mới đẩy bản đóng băng v2 lên Pages + thử
+  iPhone, ổn rồi đẩy v3 + bước 9. Chưa có xác nhận giả định project
+  'DnT-v2' thì CHƯA deploy.
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1
+  (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 74 — trả lời điểm 2 vòng 73 (cửa sổ TTL) + ghi rõ giới hạn, KHÔNG ĐẨY
+
+- **Kết luận điểm 2 (không sửa logic đếm):** cửa sổ khóa tính theo GIÁ TRỊ first (thời điểm lần sai đầu), không theo TTL — put lại TTL 900 giây mỗi lần sai không kéo dài cửa sổ quá 15 phút kể từ lần sai đầu (test 11: 9 lần sai trải 14 phút, lần sai thứ 10 ở phút 16 trả 'key', đếm lại từ 1). Nếu một trong hai giá trị cache bị xóa sớm thì bộ đếm đặt lại sớm (fail-open): first mất mà count còn → cửa sổ mới (test 12); count mất mà first còn → đếm lại từ 1 trong cửa sổ cũ (test 13); giá trị hỏng (chuỗi không phải số) → trả 'key', không khóa nhầm (test 14). Lệch cache chỉ có thể đặt lại bộ đếm sớm (kẻ dò được thêm vài lần thử), không bao giờ khóa nhầm mã đúng vì mã đúng luôn được kiểm tra trước và luôn qua. Ghi chú thêm: keyFailReset không giữ khóa đếm nên mã đúng gõ đúng lúc một lần sai đang đếm có thể bị lần sai đó ghi đè bộ đếm cũ — chỉ ảnh hưởng người gõ sai mã (thấy 'locked' thay vì 'key' đến hết cửa sổ), mã đúng luôn qua và lần gõ đúng tiếp theo đặt lại bộ đếm; không sửa vì không khóa nhầm mã đúng.
+- **README đã ghi rõ:** (a) khóa tạm không bảo vệ mã đúng, chỉ làm chậm dò mã; mã dài ngẫu nhiên mới là biện pháp chính (mục 'Rủi ro còn lại' mục 1); (b) kết luận cửa sổ TTL như trên (mục 'Rủi ro còn lại' mục 1); (c) thứ tự thử thật sau deploy (mục kiểm chứng needKey + thứ tự deploy ở mục 'Phạm vi vòng 73').
+- **Câu sẽ thêm vào HUONG-DAN.md lúc đẩy v3** (mục 'Mã khóa quản lý', chưa sửa file HUONG-DAN.md trong vòng này): "Nếu máy báo \"Máy chủ đang tạm khóa vì thử sai mã nhiều lần — đợi 15 phút rồi bấm Thử lại\" thì chỉ cần đợi 15 phút rồi gõ lại mã đúng — mã đúng luôn mở được, không bị khóa. Nếu gõ nhầm mã trong lúc máy đang khóa thì sẽ thấy câu này thay vì câu mã sai; cứ đợi hết 15 phút rồi gõ lại mã đúng."
+- **Test mới:** test-chong-do-ma.js thêm 14 check (11a–11d, 12a–12b, 13a–13b, 14a–14f) → 32/32. Chạy lại toàn bộ test bằng runner chay-tat-ca.py, log ket-qua-v74.txt (tự khớp, không sửa tay dòng tổng).
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 75 — ghi rủi ro còn lại theo nhận xét vòng 74 + tự chạy lại toàn bộ test, KHÔNG ĐẨY
+
+- **Điểm 3 vòng 74:** `deleteGuest`, `addGuests`, `setInvited` KHÔNG nằm trong LockService — hành vi cũ của BAN-THAT.gs, không phải lỗi mới; ghi vào mục 'Rủi ro còn lại' (mục 4), chưa sửa vòng này.
+- **Điểm 4 vòng 74:** `updateGuest` yêu cầu `side` là `trai` hoặc `gai` (chặt hơn các action cũ) — ghi vào mục 'Rủi ro còn lại' (mục 5): dữ liệu cũ trong Sheet CHƯA kiểm chứng được từ máy em (không có mã khóa, máy em không ra mạng ngoài, không có file sao lưu thật trên máy — chỉ có fixture mẫu 6 khách, toàn 'trai'/'gai'); màn So sánh hiện bên của từng dòng trên Sheet trước khi ghi nên giá trị khác sẽ thấy trước; nếu có dòng khác thì lần ghi updateGuest sẽ chuẩn hóa bên của dòng đó về 'trai'/'gai' theo khách trên máy (expected khớp giá trị gốc nên không bị 'changed'), không mất dữ liệu; chỉ khi bên trên máy khác 'trai'/'gai' (app không cho — nhập file kiểm tra bên, giao diện chỉ có 2 tab bên) thì server trả 'invalid' và không ghi gì.
+- **Tự chạy lại toàn bộ test:** em tự chạy runner qlc-test/chay-tat-ca.py trong vòng này (không qua subagent), log ket-qua-v75.txt (tự khớp, không sửa tay dòng tổng).
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 76 — sửa tiêu đề log runner + hiện rõ lệch bên trên màn So sánh, KHÔNG ĐẨY
+
+- **Điểm 1 vòng 75:** runner chay-tat-ca.py ghi cứng tiêu đề 'VONG 73' trong log — đã sửa: tiêu đề lấy số vòng từ tên file log (ket-qua-vNN.txt) và ngày chạy lấy theo ngày thật; log vòng này là ket-qua-v76.txt, tiêu đề 'VONG 76'.
+- **Điểm 2 vòng 75:** màn So sánh đã hiện lệch bên (syncDiffFields có 'side'; syncFieldText hiện 'Bên: máy ... / Sheet ...' ngay trên nút 'Ghi lên Sheet'), NHƯNG sideName() gán mọi giá trị khác 'trai' thành 'Nhà gái' nên giá trị bên lạ (vd 'khac') bị hiện sai thành 'Nhà gái'. Đã sửa: app.js thêm syncSideText() — 'trai'/'gai' giữ nguyên 'Nhà trai'/'Nhà gái', giá trị khác hiện nguyên văn kèm '(không phải trai/gái)'; chỉ đổi dòng hiển thị ở màn So sánh, không đổi sideName() dùng ở chỗ khác, không đổi logic ghi.
+- **Test mới:** test-dong-bo-ben-khac.py 13/13 — màn hiện rõ 2 dòng lệch bên (Sheet 'gai' và Sheet 'khac'), nút 'Ghi lên Sheet' ngay dưới dòng lệch; bấm ghi thì body updateGuest gửi side 'trai', expected giữ nguyên giá trị gốc ('gai'/'khac'), Sheet chuẩn hóa về 'trai' (chứng minh bằng mock, chưa thử thật).
+- **Xác nhận trên máy thật:** KIEM-TRA-TAY-IPHONE.md bước 10 đã thêm dòng kiểm tra — khi so sánh trên iPhone thật, thấy rõ dòng lệch (vd dòng 'Bên: ...') rồi mới bấm 'Ghi lên Sheet'. Kiểm chứng thật chỉ có sau deploy v2.
+- **Tự chạy lại toàn bộ test:** em tự chạy runner qlc-test/chay-tat-ca.py trong vòng này (không qua subagent), log ket-qua-v76.txt: TONG 557/557 PASS, 0 FAIL (27 file), tự cộng lại từ log, không sửa tay dòng tổng.
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 77 — thêm dòng thử bên lạ thật + nhắc sao lưu tab trước lần ghi đầu, KHÔNG ĐẨY
+
+- **Điểm 1 vòng 76:** KIEM-TRA-TAY-IPHONE.md bước 10 đã có dòng kiểm tra lệch bên, nhưng chỉ thấy trường hợp lệch 'trai'↔'gai' nếu Sheet không có dòng bên lạ — nhánh 'khac' vẫn chỉ kiểm bằng mock. Đã thêm dòng thử bên lạ thật vào bước 10: trên Sheet, sửa ô Bên của 1 dòng (nên dùng khách giả) thành 'khac', So sánh lại trên iPhone — dòng đó phải hiện 'khac (không phải trai/gái)'; sau đó bấm 'Ghi lên Sheet' cho dòng đó để đưa bên về lại 'trai'/'gai' (hoặc sửa lại ô Bên trên Sheet bằng tay).
+- **Điểm 2 vòng 76:** lần ghi chuẩn hóa bên sẽ sửa dữ liệu thật trên Sheet. Đã thêm vào bước 10 (dòng đầu) và mục 'Rủi ro còn lại' mục 5: TRƯỚC KHI bấm 'Ghi lên Sheet' lần đầu, sao lưu tab 'Link mời' bằng tay (nhân đôi tab trong Google Sheets). Server cũng tự sao lưu tab cùng ngày trước mỗi lần ghi, nhưng bản sao tay là để chắc chắn.
+- **Tự chạy lại toàn bộ test:** em tự chạy runner qlc-test/chay-tat-ca.py trong vòng này (không qua subagent), log ket-qua-v77.txt: TONG 557/557 PASS, 0 FAIL (27 file), tự cộng lại từ log, không sửa tay dòng tổng.
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 78 — sửa lời lẽ sao lưu tự động + chỉ dùng khách giả khi thử bên lạ, KHÔNG ĐẨY
+
+- **Điểm 1 vòng 77:** câu "server cũng tự sao lưu tab cùng ngày trước mỗi lần ghi" trong bước 10 checklist nói như hành vi đã có, nhưng đó là hành vi của server v2 CHƯA deploy nên CHƯA kiểm chứng được. Đã sửa câu đó (KIEM-TRA-TAY-IPHONE.md, bước 10): "Server v2 cũng được thiết kế để tự sao lưu tab cùng ngày trước mỗi lần ghi, nhưng CHƯA kiểm chứng được (server chưa deploy) — đừng dựa vào nó, cứ sao lưu tay." Đồng thời thêm chú thích tương tự vào README mục 'Rủi ro còn lại' mục 2 (cách ghi mới của file server v2 — CHƯA kiểm chứng trên server thật).
+- **Điểm 2 vòng 77:** khi thử 'khac' CHỈ dùng khách giả, không dùng khách thật. Đã siết lời lẽ trong bước 10 checklist: từ "(nên dùng khách giả)" thành "(CHỈ dùng khách giả, không dùng khách thật)".
+- **Tự chạy lại toàn bộ test:** em tự chạy runner qlc-test/chay-tat-ca.py trong vòng này (không qua subagent), log ket-qua-v78.txt: TONG 557/557 PASS, 0 FAIL (27 file), tự cộng lại từ log, không sửa tay dòng tổng.
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 79 — điểm dừng: không mở thêm vòng chỉnh chữ, chờ anh deploy, KHÔNG ĐẨY
+
+- **2 điểm vòng 77 đã đóng ở vòng 78** (sao lưu tự động ghi rõ CHƯA kiểm chứng; thử 'khac' CHỈ dùng khách giả). Vòng 79 không sửa gì thêm.
+- **Theo chỉ đạo của Claude (vòng 8):** hai vòng liền chỉ sửa chữ; phần còn lại không còn việc nào làm thêm được trên máy em — KHÔNG mở thêm vòng chỉ để chỉnh câu chữ. Bước tiếp theo là anh deploy và kiểm chứng thật.
+- **Nếu sau deploy có lỗi:** anh gửi nguyên văn thông báo hoặc kết quả bước đang làm sang đây để chỉ đạo sửa.
+- **Test:** không chạy lại trong vòng này (không đổi gì); tổng giữ nguyên 557/557 PASS, 0 FAIL (27 file) từ vòng 78 (đã tự chạy + tự cộng lại từ log).
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). Chưa có xác nhận giả định project 'DnT-v2' thì CHƯA deploy server v2.
+
+## Phạm vi vòng 80 — ghi chú theo nhận xét vòng 79 (đã đọc file server), KHÔNG ĐẨY
+
+- **Claude đã đọc file server v2, không thấy lỗi chặn deploy, không cần mở vòng sửa code.** Ghi chú 3 điểm dưới đây vào README + checklist.
+- **Điểm 1 vòng 79 — updateGuest chỉ nhận side 'trai'/'gai', dòng khách giả đang để 'khac':** đã kiểm tra code client — app KHÔNG BAO GIỜ gửi 'khac' lên server: 'Ghi lên Sheet' gửi bên của khách trên máy (luôn 'trai'/'gai'), còn 'Lấy từ Sheet' (syncFromSheet) và 'Thêm vào máy' (syncAddToLocal) đều ép bên về 'trai' khi khác 'gai' (side === 'gai' ? 'gai' : 'trai'). Nên bấm 'Ghi lên Sheet' cho dòng 'khac' sẽ được server nhận và chuẩn hóa bên về 'trai'/'gai' đúng ý checklist; 'invalid' chỉ xảy ra nếu gửi tay ngoài app. Ghi nhận ở đây, không sửa code.
+- **Điểm 2 vòng 79 — khóa đếm dùng chung LockService với updateGuest:** đã ghi vào mục 'Rủi ro còn lại' mục 1 — bộ đếm keyFailCount dùng chung khóa script với updateGuest và các action khác, nhưng chỉ giữ tối đa 3 giây nên ảnh hưởng nhỏ; cache bị dọn sớm thì bộ đếm reset sớm (fail-open, đã ghi nhận).
+- **Điểm 3 vòng 79 — addGuests/setInvited/deleteGuest ghi ngoài khóa:** hành vi cũ của BAN-THAT.gs, không phải lỗi mới. Đã ghi vào mục 'Rủi ro còn lại' mục 4 + bước 10 checklist: tránh dùng các action này (trang cũ, máy khác) đồng thời với lần ghi chuẩn hóa bên lần đầu sau deploy.
+- **Giả định DnT-v2:** anh đã xác nhận ngày 04/12 ~15:11 là CHỈ project 'DnT-v2' ghi Sheet — bước 1 trong thứ tự deploy đã xong, không cần xác nhận lại.
+- **Kết quả kiểm chứng thật 04/12 ~15:41:** anh đã deploy server v2 (New version, giữ /exec) và chạy 4 bước needKey trên laptop — cả 4 đều trả {ok:false, error:'key'} — cổng khóa ĐÃ KIỂM CHỨNG trên server thật. Bộ đếm sai đang ở 4 (mỗi bước needKey không mã/mã sai đều tính 1 lần — xem needKey trong file server), nên thử khóa chỉ cần gõ sai thêm 6 lần nữa là đủ 10.
+- **KHÔNG ĐẨY v2/v3 lên CCMv2 trong vòng này.** Live link đang chạy v1 (kiểm chứng version.json live = v1). File server không đổi (vẫn bản vòng 74).
+
+## Ghi chú 04/12 — thông báo "Đang ghi lên Sheet" rõ hơn + tên trên thiệp (theo yêu cầu của anh khi thử tay v2, CHƯA ĐẨY — vào bản v3)
+
+- **Thông báo ghi rõ hơn:** trước đây khi bấm 'Ghi lên Sheet', dòng trạng thái `#syncStatus` chỉ là chữ nhỏ mờ (`muted small`) và trong lúc ghi thật vẫn hiện chữ 'Đang đọc lại Sheet…' của giai đoạn kiểm tra nên khó nhận biết. Nay: `#syncStatus` thành dải thông báo nổi bật (chữ đậm 15px, nền màu accent nhạt, viền) và `syncToSheet` đổi chữ sang 'Đang ghi lên Sheet…' đúng giai đoạn ghi thật (trước lệnh `updateGuest`). Đồng thời gỡ dòng ghi chú tạm 'Đồng bộ chưa dùng được trên bản live' (đã deploy v2 xong, dòng này ghi rõ là gỡ sau deploy v2). Test mới `test-dong-bo-trang-thai-ghi.py` 8/8 (mock `/exec` trả `updateGuest` chậm 1,5 giây để bắt được trạng thái giữa chừng). Test cũ `test-giao-dien-v67.py` mục (g) đổi lại theo: khẳng định dòng ghi chú tạm ĐÃ GỠ (không còn kiểm tra nó có mặt).
+- **Tên trên thiệp (không đổi tên khách):** tên gợi nhớ (vd 'lái xe' trong 'A Long lái xe') chỉ để nhận diện khách trong app, không lên thiệp. Mỗi khách có thêm trường `cardName` (chỉ lưu trên máy, KHÔNG lên Sheet, giữ trong sao lưu JSON): mặc định rỗng = dùng tên khách đã lưu. `linkGuestName`/`buildInviteLink` dùng tên trên thiệp (qua `cardDisplayName`), nên link mời, thiệp xem trước và tên file PNG đều theo tên trên thiệp; thẻ khách trong app vẫn hiện tên đã lưu để nhận diện, kèm dòng 'Tên trên thiệp: …' khi có tên riêng. Màn Mời thêm 2 nút trên mỗi thẻ: 'Xem trước thiệp' (chọn khách + cuộn tới khung xem trước có sẵn) và 'Sửa tên trên thiệp' (hộp nhập tên, để trống thì dùng tên khách; lưu xong link + thiệp đổi theo, tên khách không đổi). `orig`/'Tạo link mới' chạy theo tên trên thiệp. Test mới `test-moi-ten-thiep.py` 26/26: mặc định dùng tên đầy đủ, xem trước, sửa qua hộp thoại, xóa tên riêng, sao lưu round-trip giữ `cardName`, sync `updateGuest` KHÔNG gửi `cardName` và tên gửi lên Sheet vẫn là tên khách đã lưu.
+- **Tổng test sau 2 thay đổi này: 591/591, 0 FAIL (29 file, log `ket-qua-fix-ten-thiep.txt`, chạy xong 04/12 ~16:21).**
+
+## Phạm vi vòng 82 — trả lời 3 điểm của Claude (nhận xét vòng 10), KHÔNG ĐẨY
+
+- **Trả lời 2 câu hỏi vòng 81 của Claude:** (1) Không hỏi thêm khi sửa tên khách — tên trên thiệp giữ nguyên, chỉ đổi qua nút 'Sửa tên trên thiệp'; chỉ thêm dòng nhắc trong form sửa tên (xem dưới). (2) Giữ khung xem trước, chưa thêm cách mở thiệp thật trên DT-v2; không mở rộng phạm vi vòng này.
+- **Điểm 1 — cardName và Sheet (đã kiểm chứng bằng cách đọc code, không đoán):** trường `cardName` KHÔNG BAO GIỜ lên Sheet — `localToSheetRow` (app.js) không có trường cardName (đã kiểm chứng bằng mock ở test (h): payload `updateGuest` không có 'cardName', tên gửi lên vẫn là tên khách đã lưu); `addGuests` gửi cùng dạng dòng. NHƯNG tên trên thiệp CÓ lên Sheet ở cột `orig` (Tên gốc, cột 8): `orig` = "tên trong link đã gửi" — `copyInviteLink` gán `orig = linkGuestName(...)` khi chưa có `orig`, `createNewLink` gán `orig = linkGuestName(...)`, mà `linkGuestName` từ vòng 81 dùng tên trên thiệp. Cột `Tên` (cột 2) luôn là tên khách đã lưu (kèm chữ gợi nhớ). **Không bị so lệch (`changed`) giả:** server `updateGuest` (file server v2 đã deploy) chỉ so 5 trường {name, pronoun, side, group, invited} — `curU` lấy từ `uv[1..5]`, phép so chỉ xét 5 trường đó; client `sheetRowExpected` cũng chỉ trả đúng 5 trường đó; `orig` chỉ được GHI (cột 8), không bao giờ được so. Đổi tên trên thiệp không đổi tên khách đã lưu nên màn So sánh không hiện dòng lệch cho khách đó; logic 'Tạo link mới' so `orig` với tên trên thiệp hiện tại nên vẫn đúng. **Hệ quả đã ghi rõ:** tên trên thiệp chỉ lưu trên máy — đổi máy/xóa dữ liệu trình duyệt là mất tên riêng (thiệp lại hiện tên khách đã lưu; cột `orig` trên Sheet vẫn giữ tên trên thiệp cũ cho tới khi tạo link mới). Đã ghi vào HUONG-DAN.md mục 'Tên trên thiệp' + mục này; checklist tay (KIEM-TRA-TAY-IPHONE.md bước 13) cũng nhắc.
+- **Điểm 2 — xuất/nhập sao lưu giữ cardName (đã kiểm chứng):** hàm xuất `buildBackupData` trả nguyên mảng `guests` (không dựng lại theo danh sách trường) nên file xuất có `cardName`; `sanitizeImportedGuest` giữ `cardName` (trim, tối đa 100 ký tự); test (g) trong `test-moi-ten-thiep.py` đã chứng minh round-trip: file xuất có `cardName: 'A Long'`, nhập lại khôi phục đủ `cardName` + tên khách.
+- **Điểm 3 — tổng test (tự cộng lại từ log, không lấy số máy in):** dòng tổng trong `ket-qua-fix-ten-thiep.txt`: `=== KET QUA TEST: TONG 591/591 PASS, 0 FAIL (29 file) ===`. Tự cộng 29 dòng theo file: (32+6+15+13+12)=78, (6+15+28+8+12)=69 → 147, (47+4+49+18+11)=129 → 276, (18+44+27+16+60)=165 → 441, (10+26+39+13+19)=107 → 548, (3+4+23+13)=43 → **591, 0 FAIL, 29 file** — khớp dòng tổng.
+- **Dòng nhắc khi sửa tên (theo chỉ đạo vòng 10):** form sửa khách thêm `<p id="gfCardNameNote">` + hàm `updateCardNameNote()` (gọi trong `openGuestForm`): khách có `cardName` thì hiện "Tên trên thiệp đang là "…", không đổi theo." (dùng `cardDisplayName`); khách không có `cardName` hoặc thêm khách mới thì ẩn. Không có hộp hỏi thêm. Test mới mục (i) trong `test-moi-ten-thiep.py` (5 kiểm tra): dòng nhắc hiện đúng chữ, sửa tên xong tên đổi mà `cardName` vẫn giữ, khách không có `cardName` và thêm mới đều ẩn — `test-moi-ten-thiep.py` nay 31/31.
+- **Lưu ý:** báo cáo vòng 80 anh chưa dán sang Claude (anh đi deploy luôn); Claude nhận xét vòng 10 duyệt phần việc vòng 81. Khách giả2 anh đã xóa (04/12 ~16:20) thay vì bấm 'Ghi lên Sheet' cho dòng 'khac' nên việc Claude dặn (bấm ghi cho khách giả2, kiểm tra D55 về 'trai') không làm được như cũ — hướng thay thế là tạo lại 1 khách giả rồi bấm ghi 1 lần để kiểm chứng `updateGuest` trên server thật; lệnh ghi này vẫn CHƯA được thử thật.
+- **HUONG-DAN.md cập nhật cho v3 trong vòng này:** mục 'Tên trên thiệp' (cách dùng + cảnh báo mất tên riêng khi đổi máy/xóa dữ liệu), câu về khóa tạm 15 phút (theo ghi chú vòng 74), và mục 'Ghi tiền mừng' mô tả tab Tiền (đã làm xong ở v3, trước đó ghi 'sẽ làm ở vòng sau').
+
+## Phạm vi vòng 83 — trả lời 2 điểm của Claude (nhận xét vòng 11), KHÔNG ĐỔI CODE
+
+- **Điểm 1 — tổng test thật (không dùng số dự kiến):** dòng tổng trong `ket-qua-v82.txt`: `=== KET QUA TEST: TONG 596/596 PASS, 0 FAIL (29 file) ===`. Tự cộng lại: 591 (đã tự cộng từ log `ket-qua-fix-ten-thiep.txt` ở vòng 82) + 5 (mục (i) mới, `test-moi-ten-thiep` 26→31) = **596, 0 FAIL, 29 file** — khớp dòng tổng; log có 29 dòng file + 1 dòng probe (không đếm).
+- **Điểm 2 — kiểm tra toàn bộ chỗ dùng cột `orig` (đọc code app + server + trang thiệp tay cũ): KHÔNG có chỗ nào dùng `orig` để nhận diện khách hay xác định 'đã mời'.** Nhận diện khách luôn bằng `id`: server `findLinkRow` tìm theo cột A (id); `setInvited`/`deleteGuest` theo id; màn So sánh khớp theo id; trạng thái 'đã mời' là boolean `invited` riêng, không suy ra từ `orig`. Màn 'Có thể trùng tên' so bằng `normSearch(g.name) === normSearch(r.name)` — tên khách đã chuẩn hóa, KHÔNG dùng `orig`.
+- **3 chỗ duy nhất so sánh `orig`, đều là 'tên trong link đã gửi' so với 'tên sẽ gửi bây giờ' (không phải với tên khách đã lưu):** (a) `needsNew = g.orig && g.orig !== sentName` (2 chỗ: danh sách Mời + chi tiết Mời) — hiện nút 'Tạo link mới'; (b) `createNewLink` chặn khi `g.orig === sentName` (không đổi thì bỏ qua); (c) ô tìm kiếm khách (app.js dòng 1064) khớp từ khóa với `name` HOẶC `orig` — chỉ để tìm khách bằng tên trong link đã gửi, không ảnh hưởng đồng bộ hay trạng thái mời. Cả 3 đều đúng với tên trên thiệp: `sentName = linkGuestName(...)` dùng tên trên thiệp; khách gửi link từ v2 có `orig` = tên khách, sang v3 nếu chưa đặt tên trên thiệp thì `sentName` = tên khách → bằng nhau, không hiện 'Tạo link mới' nhầm; nếu đặt tên trên thiệp thì `sentName` ≠ `orig` → hiện 'Tạo link mới' — đúng, vì link cũ vẫn hiện tên cũ.
+- **Các chỗ còn lại dùng `orig`:** chỉ ghi/giữ hoặc hiển thị — `sanitizeImportedGuest` giữ `orig` khi nhập; `localToSheetRow` + payload `updateGuest` gửi `orig` (cột 8) nhưng không so; `syncAddToLocal` lấy `orig` từ dòng Sheet; `copyInviteLink` gán `orig = tên trong link vừa gửi` khi chưa có; `updateInviteWarning` chỉ hiện `orig` (tên trong link đã gửi). Server: `linkRowToObj` đọc `orig` từ cột 8 nhưng không so; `addGuests`/`replaceGuestLinks` ghi `orig`, không khớp theo `orig`. Trang thiệp tay cũ: chỉ ghi `orig` khi tạo link (tên gốc suy từ tên gõ), không dùng để nhận diện/so khớp.
+- **Không đổi code vòng này** (chỉ kiểm tra + ghi README); không chạy lại test (không đổi gì, tổng giữ 596/596 từ log `ket-qua-v82.txt`). Rủi ro còn mở lớn nhất vẫn là lệnh ghi `updateGuest` trên server thật chưa được thử thật — chờ anh tạo khách giả mới + bấm 'Ghi lên Sheet' 1 lần (theo thứ tự Claude dặn ở vòng 11).
+
+## Phạm vi vòng 84 — khách mới lên đầu + trả lời câu hỏi đồng bộ (theo yêu cầu của anh khi thử tay v2)
+
+- **Vấn đề anh báo (04/12 ~18:00):** thêm khách mới không hiện đầu tiên mà ở cuối danh sách, tìm rất lâu. Nguyên nhân: mọi danh sách khách đều xếp theo tên A→Z (`localeCompare` tiếng Việt) — khách mới rơi vào đúng chỗ tên của họ theo bảng chữ cái; tên xếp muộn (ví dụ 'Văn…', 'Trần…') thì nằm cuối.
+- **Sửa:** hàm mới `sortGuestsNewest()` (xếp theo `createdAt` giảm dần, tên làm mốc phụ khi cùng thời điểm) dùng cho cả 3 danh sách khách — Khách (`renderGuestList`), Mời (`renderMoi` + `moiShownList` thứ tự trước/sau), Tiền (`renderTienGuests`). `saveGuestForm` với khách MỚI: bỏ lọc nhóm (kẻo khách mới bị lọc che), tự chuyển sang đúng bên của khách (`setSide`), rồi cuộn trang lên đầu (`window.scrollTo(0, 0)`) để thấy khách mới ngay. Sửa khách cũ thì không đổi bên/cuộn (không làm phiền).
+- **Test mới `test-khach-moi-nhat.py` 9/9:** thứ tự mới nhất lên đầu (không phải A-Z), cùng `createdAt` thì tên A-Z làm mốc phụ, khách vừa thêm đứng đầu + trang cuộn về đầu, thêm khách bên kia tự chuyển tab bên, tab Mời + Tiền cũng mới nhất lên đầu. Bộ test đầy đủ chạy xong 04/12 ~18:06: **605/605 PASS, 0 FAIL (30 file, log `ket-qua-v84.txt`)** — đã kiểm chứng từ log (596 + 9).
+- **Câu hỏi của anh — vì sao thêm khách không tự đồng bộ lên Sheet (không đổi code, trả lời bằng thiết kế đã chốt):** (1) Sheet là dữ liệu chung, mọi lần ghi đều phải do anh bấm duyệt từng dòng trên màn So sánh — tự đẩy sẽ lặng lẽ gửi cả tên gõ sai, khách nháp, khách trùng; (2) app chạy đủ khi không có mã khóa và không có mạng (chế độ chỉ-trên-máy) — tự đồng bộ sẽ bắt nhập mã + có mạng mỗi lần thêm khách; (3) màn So sánh là cửa kiểm soát duy nhất cho ghi. Nếu anh muốn tự động, hướng sẽ hỏi Claude là thêm công tắc trong Cài đặt 'Tự thêm lên Sheet khi thêm khách mới' (tắt mặc định, chỉ chạy khi đã lưu mã và có mạng) — chưa làm trong vòng này.
+- **Chưa đẩy v3** (sửa này đi cùng v3); sẽ báo Claude trong vòng sau.
+
+## Phạm vi vòng 85 — thông báo 'Đang thêm lên Sheet…' nổi bật (theo yêu cầu của anh)
+
+- **Theo chỉ đạo của anh (04/12 ~18:04):** "tạm thêm mục 1 trước" (mục 1 = khách mới lên đầu, vòng 84) + sửa thông báo 'Đang thêm lên Sheet…' nổi bật, rồi báo Claude.
+- **Vấn đề:** bấm 'Thêm lên Sheet' (`syncAddToSheet`, `addGuests`) trước đây không hiện gì trong lúc chờ — chỉ có toast sau khi xong (hoặc câu lỗi). Trong lúc mạng chậm, anh không biết app có đang thêm hay không.
+- **Sửa (theo đúng mẫu vòng 81 của 'Đang ghi lên Sheet…'):** `syncAddToSheet` gọi `setSyncStatus('Đang thêm lên Sheet…', false)` ngay trước `sheetPost('addGuests', …)` — dải `#syncStatus` đã nổi bật từ vòng 81 (chữ 15px đậm 600, nền màu accent) nên hiện rõ từ lúc bấm đến khi xong; xong thì `setSyncStatus('', false)` rồi `renderSync()` + toast 'Đã thêm lên Sheet: "…".'; lỗi thì `setSyncStatus(câu lỗi, true)` + nút thử lại như cũ. Không đổi logic ghi.
+- **Test:** `test-dong-bo-trang-thai-ghi.py` thêm mục (b) 9 kiểm tra (mock `/exec` làm `addGuests` chậm 1,5 giây): giữa chừng hiện đúng chữ 'Đang thêm lên Sheet…' và nhìn thấy được, chữ đậm ≥600, có nền màu, không class muted/small; xong thì báo 'Đã thêm lên Sheet: "Dũng Mẫu".', dòng trạng thái tắt, `addGuests` chỉ gọi 1 lần — file này nay **17/17** (8 cũ + 9 mới). Bộ test đầy đủ chạy xong 04/12 ~18:10: **614/614 PASS, 0 FAIL (30 file, log `ket-qua-v85.txt`)** — đã kiểm chứng từ log (605 + 9).
+- **Chưa đẩy v3** (cả sửa vòng 84 + 85 đi cùng v3); báo Claude trong vòng này.
+
+## Phạm vi vòng 86 — trả lời 3 điểm của Claude (nhận xét vòng 12), KHÔNG ĐỔI CODE APP
+
+- **Điểm 1 — tổng test thật (không dùng số dự kiến):** dòng tổng trong `ket-qua-v85.txt`: `=== KET QUA TEST: TONG 614/614 PASS, 0 FAIL (30 file) ===`. Tự cộng lại: 596 (đã tự cộng từ log `ket-qua-v82.txt` ở vòng 82) + 9 (mục xếp mới, `test-khach-moi-nhat` 9/9) + 9 (mục thông báo thêm, `test-dong-bo-trang-thai-ghi` 8→17) = **614, 0 FAIL, 30 file** — khớp dòng tổng.
+- **Điểm 2 — khách thiếu `createdAt` (đã kiểm chứng bằng đọc code + test mới):** `sortGuestsNewest` dùng `String(b.createdAt || '')` — thiếu thì coi như chuỗi rỗng; chuỗi rỗng xếp SAU mọi mốc ngày nên khách thiếu `createdAt` xuống CUỐI danh sách, xếp theo tên A→Z với nhau; khách có `createdAt` vẫn đứng trước theo mới nhất. Thứ tự là hàm thuần túy của (`createdAt`, tên) — không dùng `Date.now()` hay ngẫu nhiên nên không nhảy lung tung giữa các lần render. Thực tế khách hầu như không thiếu `createdAt`: nhập file thì `sanitizeImportedGuest` gán `createdAt: g.createdAt || DB.nowISO()` (thiếu thì lấy giờ nhập — nhiều khách cùng nhập một lúc có thể trùng mốc đến mili giây, lúc đó mốc phụ tên quyết định, vẫn ổn định); kéo từ Sheet thì `syncAddToLocal` gán `createdAt: now`; thêm mới trong app gán `createdAt: now`. Chỉ dữ liệu ghi thẳng vào IndexedDB ngoài app (hoặc file cũ lạ) mới thiếu — vẫn xếp cuối, không lỗi. Test mới mục (e) trong `test-khach-moi-nhat.py` (5 kiểm tra): khách không có trường `createdAt` và khách `createdAt: ''` đều xuống cuối theo tên; khách có ngày vẫn đứng trước; đủ 4 thẻ, không lỗi; tải lại trang thứ tự không đổi — file này nay **14/14**.
+- **Điểm 3 — đổi thứ tự hiển thị không ảnh hưởng ghép dòng khi ghi lên Sheet (đã kiểm chứng bằng đọc code):** `sortGuestsNewest` dùng `.slice()` nên trả mảng mới, KHÔNG đổi thứ tự mảng `guests` trong bộ nhớ — chỉ đổi thứ tự hiển thị. Mọi chỗ ghép dòng khi đồng bộ đều theo khóa `id`, không theo vị trí: client `compareSheetRows` dựng map `byId` rồi khớp `byId[String(g.id)]`; `syncFromSheet`/`syncToSheet`/`syncAddToSheet`/`syncSetInvited` đều tìm dòng bằng `String(id)`; server `findLinkRow` tìm theo cột A (id), `updateGuest` ghi đúng dòng tìm được, `addGuests` bỏ qua id trùng. `moiShownList` (trước/sau ở tab Mời) dùng thứ tự hiển thị mới — chỉ là điều hướng xem, không liên quan đồng bộ.
+- **Thông tin mới từ anh (sau khi Claude viết nhận xét vòng 12, ghi vào đây để Claude khỏi nhắc lại):** thử v2 bằng Safari (18:15) → bản v2 ĐÃ kiểm chứng trên Safari thật; nguyên nhân lệch 0/104/53 là anh test nhiều loại file trước đó nên danh sách máy đang bị trùng — không cần gửi dòng mẫu nữa; hướng dọn: xuất sao lưu JSON trạng thái hiện tại rồi nhập lại file sao lưu sạch của CCM cũ bằng Thay thế, rồi So sánh lại (đang chờ anh xác nhận dùng file nào). Lệnh ghi `updateGuest` trên server thật: anh báo các bước đã OK (18:14) nhưng chưa gửi nguyên văn đúng dòng/đúng cột — chưa dám kết luận chắc.
+- **Không đổi code app vòng này** (chỉ thêm test mục (e)); bộ test đầy đủ chạy xong (log `ket-qua-v86.txt`): **619/619 PASS, 0 FAIL (30 file)** — đã kiểm chứng từ log (tự cộng 30 dòng = 619).
+
+## Phạm vi vòng 87 — trả lời 2 điểm của Claude (nhận xét vòng 13), KHÔNG ĐỔI CODE APP
+
+- **Điểm 1 — tổng test thật (không dùng số dự kiến):** dòng tổng trong `ket-qua-v86.txt`: `=== KET QUA TEST: TONG 619/619 PASS, 0 FAIL (30 file) ===`. Tự cộng lại: 30 dòng file, tổng = 619; kiểm tra 614 (vòng 85, đã tự cộng) + 5 (mục (e) mới, `test-khach-moi-nhat` 9→14) = **619, 0 FAIL, 30 file** — khớp dòng tổng.
+- **Điểm 2 — file sao lưu CCM cũ có giữ `cardName` và dữ liệu mới nhất không (đã kiểm chứng bằng đọc code): KHÔNG giữ `cardName`.** `grep cardName` trong `~/workspace/cuoi-chung-minh/app.js` = 0 kết quả — app CCM cũ không có khái niệm tên riêng trên thiệp; `buildBackupData()` của CCM trả `{app:'cuoi-chung-minh', version, exportedAt, groups, guests, customStatuses, mungLai, chiThu, phongBiNgoai}` — khách trong file là khách CCM, không có trường `cardName`. File sao lưu mẫu `sao-luu-mau.json` cũng không có `cardName`. **Nhập bằng 'Thay thế' từ file CCM cũ sẽ mất:** (a) toàn bộ tên riêng trên thiệp (`cardName`) đã đặt trong app mới — kể cả trường hợp 'A Long lái xe' (tên gợi nhớ 'lái xe' chỉ để nhận diện); (b) khách tạo mới trong app mới SAU ngày xuất file (id không có trong file); (c) mọi sửa đổi trong app mới sau ngày xuất file (tên/nhóm/đã mời/tiền). **Còn (tính đến giờ xuất file):** nhóm, khách kèm tiền mừng/đi mừng/số người/ghi chú, trạng thái riêng, sổ đi mừng, thu chi, phong bì ngoài — file v2 đủ 6 mục.
+- **Đường lùi an toàn:** file sao lưu trạng thái HIỆN TẠI anh xuất từ app mới TRƯỚC khi nhập CÓ giữ `cardName` — `buildBackupData()` của app mới trả nguyên `guests` (đã kiểm chứng vòng 82, test (g) round-trip). Nhập nhầm thì nhập lại file này bằng Thay thế là về lại trạng thái cũ.
+- **Kiểm nhanh sau khi nhập (chưa nhập thì chưa làm):** (1) dòng dưới app 'N khách • M đã mời' — tổng khách phải bằng số khách trong file sạch (103 nếu là file 03/12 20:41); (2) tìm 2–3 tên từng bị trùng — mỗi tên chỉ còn 1 kết quả; (3) chạy lại So sánh: 'Khớp hoàn toàn' phải tăng mạnh từ 0 lên hàng chục (gần số dòng Sheet ~54), 'Chỉ có trên Sheet' phải giảm mạnh từ 53 về gần 0 (chỉ còn dòng khách giả nếu chưa xóa), 'Chỉ có trên máy' ≈ số khách chưa tạo link (bình thường).
+- **`updateGuest` trên server thật: KHÔNG kết luận kiểm chứng** — chưa có nguyên văn dòng/cột từ anh (Claude cũng chưa cho qua). Chưa đẩy v3 khi chưa có bằng chứng này.
+- **Sao lưu tay tab 'Link mời':** anh đã báo làm xong trong các bước vòng 11 (18:14, 'OK rồi') — ghi nhận là đã sao lưu; xóa khách giả trên Sheet chỉ xóa đúng dòng khách giả (kiểm tra theo tên giả/id), không xóa hàng loạt.
+
 ## Nơi lưu mã khóa
 
 - Mã lưu ở **LocalStorage `qlc_manager_key` CHỈ khi anh tick "Nhớ mã"**
@@ -528,23 +728,35 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 
 ## Rủi ro còn lại
 
-1. **CHƯA chống dò mã — HOÃN, không bỏ.** Server không giới hạn số
-   lần sai mã: ai có địa chỉ /exec cũng thử được không giới hạn số lần.
-   Quyết định vòng 65: làm ở vòng sau khi có link live (chống dò mã cần
-   thử trên server thật: đếm số lần sai mã, khóa tạm sau nhiều lần sai —
-   không thử được bằng mock một cách đáng tin). Tới lúc đó: đếm số lần
-   sai mã, khóa tạm sau nhiều lần sai. Giảm rủi ro lúc này bằng mã dài,
-   ngẫu nhiên (tối thiểu 12 ký tự, server + client đều kiểm tra; nên đặt
+1. **Chống dò mã ĐÃ có từ vòng 73, CHƯA kiểm chứng trên server thật.**
+   Server khóa tạm sau 10 lần sai mã trong 15 phút, trả mã lỗi 'locked'
+   (bộ đếm ở CacheService, TTL 900 giây; mã đúng luôn cho qua và đặt lại
+   bộ đếm về 0 nên anh gõ đúng mã không bao giờ bị khóa; tăng bộ đếm dùng
+   khóa LockService ngắn 3 giây, không lấy được khóa thì trả 'key' như cũ
+   — fail-open). Mở khóa: đợi hết 15 phút, không có khóa vĩnh viễn. Chỉ
+   test bằng stub (test-chong-do-ma.py), CHƯA thử trên /exec thật: đếm
+   số lần sai mã, khóa tạm sau nhiều lần sai — thử sau khi deploy v2
+   theo thứ tự deploy không đổi. Giảm rủi ro lúc này bằng mã dài, ngẫu
+   nhiên (tối thiểu 12 ký tự, server + client đều kiểm tra; nên đặt
    16 ký tự trở lên, trộn chữ hoa, chữ thường và số), không chia sẻ mã, lộ
    mã thì xoay MANAGER_KEYS. **Rủi ro này CŨNG CÓ ở server BAN-THAT đang
    chạy** (mọi action ghi + getGuestLinks đều chỉ dựa vào hàm needKey), không
-   phải mới do file nháp updateGuest gây ra.
+   phải mới do file nháp updateGuest gây ra. **Khóa tạm KHÔNG bảo vệ gì
+   cho mã đúng — nó chỉ làm chậm dò mã; mã dài ngẫu nhiên mới là biện pháp
+   chính.** Cửa sổ khóa tính theo GIÁ TRỊ first (thời điểm lần sai đầu),
+   không theo TTL: put lại TTL 900 giây mỗi lần sai không kéo dài cửa sổ
+   quá 15 phút kể từ lần sai đầu (đã chứng minh bằng test vòng 74). Nếu
+   một trong hai giá trị cache bị xóa sớm (cache tự dọn) thì bộ đếm đặt
+   lại sớm (fail-open — kẻ dò được thêm vài lần thử, không bao giờ khóa
+   nhầm mã đúng vì mã đúng luôn được kiểm tra trước và luôn qua). Bộ đếm
+   dùng chung khóa script LockService.getScriptLock() với updateGuest và
+   các action khác, nhưng chỉ giữ tối đa 3 giây nên ảnh hưởng nhỏ.
 2. **Sao lưu tab cùng ngày chỉ là trước lần ghi gần nhất.** Mỗi lần ghi
    lên Sheet, tab sao lưu cùng ngày bị thay bằng trạng thái mới nhất
    TRƯỚC lần ghi đó. Chỉ khôi phục được trạng thái trước lần ghi gần
    nhất, KHÔNG phải trạng thái đầu ngày. Muốn giữ bản đầu ngày thì tự
    sao chép tab 'Link mời' sang tab mới trước khi làm việc trong ngày.
-   Cách ghi mới (file server v2): sao chép toàn bộ sang tab tạm 'Sao lưu
+   Cách ghi mới (file server v2 — CHƯA kiểm chứng trên server thật vì server chưa deploy): sao chép toàn bộ sang tab tạm 'Sao lưu
    tạm' trước, đọc lại tab tạm kiểm tra nhẹ đủ số dòng (chỉ là kiểm tra
    nhẹ — tab tạm là bản copyTo của chính tab gốc nên gần như luôn bằng
    nhau, KHÔNG chứng minh ghi thành công), rồi mới xóa tab cũ cùng ngày
@@ -554,22 +766,22 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
    lên tab tạm 'Sao lưu tạm' và không trùng tên khi đổi tên tab trong
    cùng một giây (khóa chỉ serializes trong cùng project 'DnT-v2' — nếu
    2 project Apps Script khác nhau cùng ghi một Sheet thì vẫn giẫm nhau,
-   nhưng "chỉ project 'DnT-v2' ghi Sheet này" là GIẢ ĐỊNH chưa kiểm chứng
-   — em không xem được các project Apps Script khác của anh; anh xác nhận
-   giúp có project nào khác ghi Sheet này không). Giới hạn còn lại:
+   nhưng anh đã xác nhận ngày 04/12 là CHỈ project 'DnT-v2' ghi Sheet này). Giới hạn còn lại:
    nếu lỗi đúng lúc xóa tab cũ / đổi tên (sau khi tab tạm đã ghi xong)
    thì bản sao lưu nằm ở tab tên 'Sao lưu tạm' — tìm lại theo tên đó.
 3. **Cổng khóa (mã lỗi 'key') chưa kiểm chứng trên /exec thật** (xem mục vòng 64
    trên đây). Thứ tự deploy: duyệt file cuối → deploy → thử không key và
    key sai → mới thử đồng bộ trên iPhone. Nếu server cho qua khi không có
    mã hoặc sai mã thì DỪNG, không dùng đồng bộ.
+4. **Ba action cũ `deleteGuest`, `addGuests`, `setInvited` KHÔNG nằm trong LockService.** Đây là hành vi cũ của BAN-THAT.gs, không phải lỗi mới do file nháp v2 gây ra (v2 chỉ bọc khóa cho `updateGuest`, `replaceGuestLinks`, `clearGuestLinks`). Nếu hai máy cùng ghi một lúc thì `findLinkRow` có thể lệch dòng giữa lúc tìm và lúc xóa/ghi — dòng này xóa nhầm dòng kia. Cách dùng an toàn hiện tại: chỉ một máy ghi cùng lúc; các action ghi theo từng dòng có duyệt của app mới (updateGuest) đều giữ khóa. Tránh dùng các action này (trang cũ, máy khác) đồng thời với lần ghi chuẩn hóa bên lần đầu sau deploy. Chưa sửa vòng này (ghi nhận theo nhận xét vòng 74).
+5. **`updateGuest` yêu cầu `side` là `trai` hoặc `gai`, chặt hơn các action cũ.** Dữ liệu cũ trong Sheet CHƯA kiểm chứng được từ máy em (không có mã khóa, máy em không ra mạng ngoài, không có file sao lưu thật trên máy — chỉ có fixture mẫu 6 khách, toàn 'trai'/'gai'; file nhập của app cũng từ chối khách có bên khác 'trai'/'gai'). An toàn: màn So sánh hiện bên của từng dòng trên Sheet trước khi ghi nên giá trị khác (nếu có) sẽ thấy trước; khi ghi, expected mang đúng giá trị gốc trên Sheet nên không bị 'changed' oan, và lần ghi sẽ chuẩn hóa bên của dòng đó về 'trai'/'gai' theo khách trên máy — không mất dữ liệu. Chỉ khi bên trên máy khác 'trai'/'gai' (app không cho) thì server trả 'invalid' và không ghi gì. TRƯỚC KHI bấm 'Ghi lên Sheet' lần đầu sau deploy, sao lưu tab 'Link mời' bằng tay (nhân đôi tab) — lần ghi sẽ sửa dữ liệu thật trên Sheet.
 
 ## KIỂM TRA BẮT BUỘC TRƯỚC KHI ĐẨY LIVE
 
 Link live <https://blvckd2096.github.io/CCMv2/> đã mở được (đẩy v1
 04/12, bật Pages 04/12, kiểm chứng byte-identical). Thử tay 04/12
-~08:06: bước 1–8, 11–12 đạt; bước 9 bỏ qua (màn Tiền chưa làm), bước 10
-bỏ qua (chưa deploy v2). Checklist từng bước xem
+~08:06: bước 1–8, 11–12 đạt; bước 9 làm được từ v3 (màn Tiền, chờ đẩy
+v3 mới thử trên iPhone thật), bước 10 bỏ qua (chưa deploy v2). Checklist từng bước xem
 `KIEM-TRA-TAY-IPHONE.md` (12 bước: mở app, nhập JSON cũ, thêm/sửa khách,
 sao chép link, tạo link mới, xuất PNG, chia sẻ, đánh dấu đã mời, ghi tiền,
 đồng bộ Sheet, banner SW, thử cả Safari và biểu tượng màn hình chính).
@@ -611,17 +823,19 @@ Thử tay ĐẦU TIÊN (rủi ro cao nhất):
   + màn nhập mã + hộp nhập sao lưu + hộp xác nhận + form thêm/sửa khách
   + form thêm/đổi tên nhóm + hộp quản lý nhóm + chi tiết khách ở màn Mời.
 - `db.js` — IndexedDB kho riêng `quan-ly-cuoi` v1 (2 store guests/groups).
-- `app.js` — `APP_VERSION='v2'`, trình tạo link, nhập JSON, khóa Cài đặt,
+- `app.js` — `APP_VERSION='v3'`, trình tạo link, nhập JSON, khóa Cài đặt,
   xuất sao lưu, banner cập nhật, trạng thái html2canvas, màn Khách
   (danh sách/tìm/lọc, thêm/sửa/xóa khách, quản lý nhóm, bấm thẻ sang màn
   Mời), màn Mời (danh sách Chưa/Đã mời, chi tiết khách + khách
   trước/sau + sửa nhanh, sao chép link, tạo link mới, xem trước thiệp,
-  xuất PNG, chia sẻ ảnh), đồng bộ Sheet (`SHEET_API_URL`, `sheetPost`,
+  xuất PNG, chia sẻ ảnh), màn Tiền (vòng 71: tóm tắt tiền mừng theo công
+  thức CCM, ghi tiền theo khách, Thu chi, Sổ mình đi mừng, Phong bì
+  ngoài danh sách), đồng bộ Sheet (`SHEET_API_URL`, `sheetPost`,
   màn So sánh, ghi từng dòng có duyệt: `syncFromSheet` / `syncToSheet` /
   `syncSetInvited` / `syncAddToSheet` / `syncAddToLocal`).
 - `style.css` — biến màu dùng lại từ CCM (trai #477FA5, gái #EE7FA8).
-- `version.json` — `{"version":"v2"}` (khớp `APP_VERSION` trong app.js).
-- `service-worker.js` — cache `quan-ly-cuoi-v2` (mẫu CCM).
+- `version.json` — `{"version":"v3"}` (khớp `APP_VERSION` trong app.js).
+- `service-worker.js` — cache `quan-ly-cuoi-v3` (mẫu CCM).
 - `manifest.json` — PWA `Quản lý cưới`.
 - `vendor/html2canvas.min.js` — html2canvas 1.4.1 (198689 byte).
 - `HUONG-DAN.md` — hướng dẫn cho các em dùng (vòng 64, không có màn
