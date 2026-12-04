@@ -280,7 +280,7 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
   font-weight: 600;
 }
 .banner button { min-height: 44px; background: #fff; color: var(--accent-ink); border: none; }
-.banner .link-btn { color: #fff; }
+.banner .link-btn { background: transparent; color: #fff; }
 
 .overlay {
   display: none;

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v6';
+  const APP_VERSION = 'v7';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---

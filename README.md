@@ -776,6 +776,21 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 - **Tiêu đề ghim (anh yêu cầu khi thử tay, ảnh 22:55):** `.app-header` giờ `position: sticky; top: 0; z-index: 30` (dưới modal 60/70, trên nội dung), nền trắng đục + viền dưới + bóng nhẹ để chữ không bị chồng khi kéo; tiêu đề 24px đậm 800 màu accent-ink; phụ đề 'N khách • M đã mời' thành chip (nền accent-soft, bo tròn 999px, chữ accent-ink đậm 600). Chữ và id không đổi (test (e)/(1)/(0) vẫn kiểm đúng số). Đệm trên có `env(safe-area-inset-top)` cho máy tai thỏ ở chế độ biểu tượng màn hình chính.
 - Bản làm việc lên v5 (version.json v5, APP_VERSION 'v5', SW cache 'quan-ly-cuoi-v5'); CHƯA ĐẨY live — chờ Claude duyệt theo quy tắc vòng 89.
 
+## Phạm vi vòng 104 — rà nút banner + dừng chỉnh giao diện sau v7 (theo chỉ đạo Claude vòng 25 — ĐÃ DUYỆT v7)
+
+- **Đã rà các nút khác trong banner (đọc code, không phải đoán):** #updateBanner chỉ có đúng 2 nút — 'Tải lại' (#btnUpdateBanner, không class: nền trắng + chữ accent-ink, hiện rõ) và 'Để sau' (#btnUpdateLater, class link-btn: nền trong suốt + chữ trắng sau vòng 103, hiện rõ). Không có nút nào khác trong banner (app.js chỉ hiện/ẩn banner và gắn 2 handler bấm); .link-btn chỉ dùng ở đúng 1 chỗ này trong cả app. Không còn xung đột màu.
+- v7 ĐÃ ĐƯỢC DUYỆT — chưa đẩy, chờ anh xuất sao lưu JSON + ra lệnh đẩy; lùi về v6 = đẩy lại file v6 (commit c400da2d).
+- **Sau khi đẩy v7:** kiểm md5 live các file đổi (style.css, app.js, version.json, service-worker.js) + xác nhận banner v6→v7 hiện đúng — ghi rõ kết quả ở vòng sau.
+- **Quy tắc mới (Claude vòng 25): sau v7 dừng chỉnh giao diện, làm hết việc tồn đọng chạm dữ liệu (cột 2,3,4,8, Sheet 55/56).** Chữ 'Để sau' trên Safari thật 2 máy vẫn cần mắt anh xác nhận (test chỉ kiểm computed style trên trình duyệt giả lập).
+- Bộ test vẫn 645/645 (không đổi code).
+
+## Phạm vi vòng 103 — nút 'Để sau' bị chữ trắng trên nền trắng (lỗi anh phát hiện khi thử tay v6)
+
+- **Lỗi:** banner cập nhật có 3 phần: chữ 'Có bản mới, bấm để tải lại' + nút 'Tải lại' + nút 'Để sau' (ẩn banner, cập nhật sau). Nhưng `.banner button { background: #fff; }` áp cho MỌI nút trong banner, còn `.banner .link-btn { color: #fff; }` cho nút 'Để sau' chữ trắng → nút 'Để sau' thành ô trắng không chữ (đúng ảnh anh gửi).
+- **Sửa:** style.css `.banner .link-btn { background: transparent; color: #fff; }` — nút 'Để sau' hiện chữ trắng trên nền xanh của banner, không còn ô trắng.
+- test-version.py: 3 kiểm tra mới trong mô phỏng banner (chữ 'Để sau' + màu chữ trắng + nền trong suốt; bấm 'Để sau' thì banner ẩn; mở lại app banner hiện lại) → file 13→16. test-version.py viết lại cho v6→v7.
+- Version lên v7 (version.json v7, APP_VERSION 'v7', SW cache 'quan-ly-cuoi-v7'); CHƯA ĐẨY — chờ Claude duyệt (gom theo quy tắc vòng 23; nếu có thêm chỉnh giao diện thì gộp chung). Bộ test đầy đủ: xem log ket-qua-v103.txt.
+
 ## Phạm vi vòng 102 — ghi nhận lưu ý của Claude vòng 24 (KHÔNG ĐỔI CODE)
 
 - v6 ĐÃ ĐƯỢC DUYỆT — chưa đẩy, chờ anh xuất sao lưu JSON + ra lệnh đẩy; lùi về v5 = đẩy lại file v5 (commit 5995cd43).

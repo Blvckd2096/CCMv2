@@ -1,7 +1,7 @@
 /* Service Worker — Quản lý cưới (mẫu CCM, vòng 59).
    Trang chính và file code (JS/CSS) ưu tiên mạng, các file còn lại cache-first.
    Không cache dữ liệu IndexedDB (dữ liệu ở trên máy, không qua mạng). */
-const CACHE = 'quan-ly-cuoi-v6';
+const CACHE = 'quan-ly-cuoi-v7';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './db.js',
   './version.json',
