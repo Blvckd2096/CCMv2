@@ -18,6 +18,9 @@ body[data-side="gai"] {
   --accent-ink: #B84A72;
 }
 * { box-sizing: border-box; }
+/* Thuộc tính hidden phải thắng mọi display của class (vòng 67: .banner
+   đặt display:flex nên banner cập nhật hiện cả khi hidden — sửa ở đây). */
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -35,29 +38,41 @@ p { margin: 8px 0; }
 .small { font-size: 13px; }
 
 .app-header { padding: 16px 16px 8px; }
+/* Thanh điều hướng cố định ở đáy (vòng 67): dễ chạm bằng ngón cái.
+   Chiều cao thanh ~64px + safe-area; nội dung chừa đệm ở dưới. */
+:root { --nav-h: 64px; }
 .tabs {
   display: flex;
   gap: 4px;
-  padding: 0 12px;
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  z-index: 10;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 20;
 }
 .tab-btn {
   flex: 1;
-  min-height: 44px;
-  border: 1px solid var(--border);
-  border-bottom: none;
-  background: var(--surface);
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 600;
-  border-radius: 10px 10px 0 0;
+  border-radius: 12px;
   cursor: pointer;
+  padding: 4px 2px;
 }
+.tab-btn svg { width: 22px; height: 22px; }
 .tab-btn.active { background: var(--accent-soft); color: var(--accent-ink); }
-main { padding: 12px 16px 24px; }
+main { padding: 12px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
@@ -124,22 +139,69 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
   margin: 12px 0;
 }
 .guest-card {
+  position: relative;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 10px 12px;
   margin: 8px 0;
+  cursor: pointer;
 }
 .guest-main { flex: 1; min-width: 0; }
 .guest-name { font-weight: 600; font-size: 16px; }
 .guest-money { color: var(--accent-ink); font-weight: 600; }
-.guest-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.guest-actions button { min-height: 44px; }
-.btn-invite { background: var(--accent-soft); border-color: var(--accent-soft2); color: var(--accent-ink); font-weight: 600; }
-.btn-danger { background: #FDECEC; border-color: #F5C6C6; color: var(--danger); }
+/* Thẻ gọn (vòng 67): chỉ tên, bên • nhóm, nhãn trạng thái bấm được,
+   nút ba chấm mở menu Sửa/Xóa. Nhãn trạng thái trông rõ là bấm được:
+   viền + nền tint, chạm đổi ngay. */
+.guest-actions { display: flex; gap: 6px; align-items: center; flex: none; }
+.invite-label {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-soft2);
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.invite-label.invited { background: var(--accent-soft); border-color: var(--accent); }
+.menu-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--muted);
+}
+.guest-menu {
+  position: absolute;
+  top: 54px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .16);
+  overflow: hidden;
+}
+.guest-menu button {
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  background: var(--surface);
+  min-height: 44px;
+}
+.guest-menu button + button { border-top: 1px solid var(--border); }
+.guest-menu .btn-danger { background: var(--surface); }
 .group-row {
   display: flex;
   justify-content: space-between;
@@ -198,6 +260,10 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
   justify-content: center;
 }
 .overlay.open { display: flex; }
+/* Hộp form nhóm + hộp xác nhận có thể mở CHỒNG lên hộp Quản lý nhóm
+   (vòng 67) nên cần z-index cao hơn để không bị hộp dưới che mất. */
+#groupFormModal { z-index: 60; }
+#confirmModal { z-index: 70; }
 .sheet {
   background: var(--surface);
   width: 100%;
@@ -221,7 +287,7 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
   transform: translateX(-50%) translateY(20px);
   background: #222;
   color: #fff;
@@ -236,7 +302,7 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
   z-index: 100;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.app-footer { padding: 8px 16px 24px; text-align: center; }
+.app-footer { padding: 8px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); text-align: center; }
 
 /* ---------- Đồng bộ Sheet (vòng 63) ---------- */
 #syncSummary { font-weight: 600; }
@@ -251,7 +317,10 @@ input[type="password"], input[type="text"], input[type="search"], input[type="nu
 .sync-name { font-weight: 600; font-size: 16px; }
 .sync-row .moi-actions { margin-top: 8px; }
 
-/* Màn Mời (vòng 61). */
+/* Màn Mời (vòng 61). Chi tiết khách khi vào từ tab Khách (vòng 67). */
+.moi-detail-nav button { flex: 1; }
+#moiDetailName { font-size: 18px; margin-top: 4px; }
+#moiQuickEdit { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 4px; }
 .moi-counts { display: flex; gap: 8px; margin-bottom: 12px; }
 .moi-count {
   flex: 1;

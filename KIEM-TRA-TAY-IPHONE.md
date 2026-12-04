@@ -1,13 +1,13 @@
 # Kiểm tra tay trên iPhone (khi đã có link live)
 
-Link live dự kiến: <https://blvckd2096.github.io/CCMv2/> (repo CCMv2
-đã tạo 04/12 — **CHƯA kiểm chứng**: chưa đẩy code, Pages chưa bật, link
-chưa mở được cho tới khi đẩy code + bật Pages).
+Link live: <https://blvckd2096.github.io/CCMv2/> (đã đẩy code v1 04/12,
+Pages đã bật, đã kiểm chứng mở được + giống hệt file đã đẩy).
 
-Chạy từng bước theo thứ tự, trên iPhone thật. Mỗi bước ghi: làm gì,
-kỳ vọng thấy gì, nếu sai thì báo lại cái gì. **Chụp ảnh màn hình mỗi
-bước lỗi gửi cho em.** Thử cả 2 cách mở (bước 12) và ghi rõ cách nào đã
-thử — không suy rộng kết quả từ cách này sang cách còn lại.
+Chạy từng bước theo thứ tự, trên iPhone thật. Đợt này làm bước 1-8,
+11-12; **bỏ qua bước 9** (màn Tiền chưa làm, chưa ghi được tiền mới) và
+**bước 10** (chưa deploy file server v2). Mỗi bước ghi: làm gì, kỳ vọng
+thấy gì, nếu sai thì báo lại cái gì. **Chụp ảnh màn hình mỗi bước lỗi
+gửi cho em.**
 
 ## Bước 1 — Mở app lần đầu
 
@@ -21,8 +21,9 @@ thử — không suy rộng kết quả từ cách này sang cách còn lại.
 
 - Làm: vào Cài đặt → Nhập sao lưu (JSON), chọn file sao lưu CCM cũ đã
   xuất từ máy thật.
-- Kỳ vọng: số khách khớp với CCM cũ, tổng tiền khớp (xem tổng ở tab
-  Khách/màn Tiền), không mất khách, không trùng khách.
+- Kỳ vọng: số khách khớp với CCM cũ, số tiền trên từng thẻ khách ở tab
+  Khách khớp với CCM cũ (chưa có màn tổng kết — màn Tiền chưa làm),
+  không mất khách, không trùng khách.
 - Nếu sai: ghi rõ số khách trên CCM cũ, số khách app mới hiện, tên 1-2
   khách bị thiếu/trùng (không gửi file sao lưu cho em).
 
@@ -76,13 +77,12 @@ thử — không suy rộng kết quả từ cách này sang cách còn lại.
   đổi theo.
 - Nếu sai: ghi rõ chạm rồi có đổi không, có cần chạm 2 lần không.
 
-## Bước 9 — Ghi tiền mừng + xem tổng kết
+## Bước 9 — Ghi tiền mừng (BỎ QUA đợt này)
 
-- Làm: ghi tiền cho khách giả (200K rồi 500K — chọn nhanh nếu có), xem
-  tổng kết tiền mừng.
-- Kỳ vọng: số tiền hiện đúng, tổng cộng đúng, tiền chỉ lưu trên máy
-  (không hỏi gì về Sheet ở bước này).
-- Nếu sai: ghi rõ số đã nhập và số app hiện.
+- **Chưa chạy được:** màn Tiền chưa làm (tab Tiền còn trống 'Chưa có —
+  sẽ làm ở vòng sau'), chưa ghi được tiền mới. Tiền đã có trong file sao
+  lưu thì kiểm tra ở bước 2 (số tiền hiện trên thẻ khách). Ghi tiền mới
+  chờ vòng làm màn Tiền.
 
 ## Bước 10 — Đồng bộ Sheet (CHỈ SAU khi deploy v2 + 4 bước needKey đã đạt)
 
@@ -100,8 +100,8 @@ thử — không suy rộng kết quả từ cách này sang cách còn lại.
   hình chính.
 - Kỳ vọng: banner 'Có bản mới, bấm để tải lại' hiện (nếu có bản mới);
   bấm thì app tải lại bản mới.
-- Nếu sai: ghi rõ có thấy banner không, mở từ Safari hay biểu tượng màn
-  hình chính.
+- Đợt này chưa có bản mới (v1 là bản đầu) nên bước này ghi 'chưa thử
+  được banner', thử sau khi có bản mới.
 
 ## Bước 12 — Thử cả 2 cách mở
 

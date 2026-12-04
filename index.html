@@ -39,14 +39,14 @@
 
 <header class="app-header">
   <h1>Quản lý cưới</h1>
-  <p class="muted">Một danh sách khách duy nhất — từ khách tạo thiệp, link mời, rồi ghi tiền mừng.</p>
+  <p class="muted" id="appSubtitle">0 khách • 0 đã mời</p>
 </header>
 
 <nav class="tabs" aria-label="Các màn chính">
-  <button type="button" class="tab-btn active" data-tab="khach">Khách</button>
-  <button type="button" class="tab-btn" data-tab="moi">Mời</button>
-  <button type="button" class="tab-btn" data-tab="tien">Tiền</button>
-  <button type="button" class="tab-btn" data-tab="caidat">Cài đặt</button>
+  <button type="button" class="tab-btn active" data-tab="khach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6.3 4.4 1.9 5 4.4"/></svg><span>Khách</span></button>
+  <button type="button" class="tab-btn" data-tab="moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span>Mời</span></button>
+  <button type="button" class="tab-btn" data-tab="tien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5h.01M18 14.5h.01"/></svg><span>Tiền</span></button>
+  <button type="button" class="tab-btn" data-tab="caidat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/></svg><span>Cài đặt</span></button>
 </nav>
 
 <main>
@@ -61,23 +61,43 @@
     </div>
     <div class="btn-row">
       <button type="button" id="btnAddGuest" class="btn-primary">+ Thêm khách</button>
-      <button type="button" id="btnUndoDelete" class="btn-secondary" hidden>Hoàn tác lần xóa gần nhất</button>
+      <button type="button" id="btnManageGroups" class="btn-secondary">Quản lý nhóm</button>
     </div>
     <div id="deleteUndoBar" class="undo-bar" hidden><span id="deleteUndoText"></span><button type="button" id="btnDeleteUndo" class="btn-secondary">Hoàn tác</button></div>
     <p class="muted small">Chỉ hoàn tác được 1 khách vừa xóa gần nhất.</p>
     <p id="guestCount" class="muted">0 khách • 0 nhóm</p>
     <div id="guestList"></div>
-    <section class="card" id="groupManage">
-      <h3>Nhóm</h3>
-      <div id="groupList"></div>
-      <div class="btn-row"><button type="button" id="btnAddGroup" class="btn-secondary">+ Thêm nhóm</button></div>
-    </section>
   </section>
 
   <section id="tab-moi" class="tab-panel">
     <div class="moi-counts" role="group" aria-label="Lọc theo trạng thái mời">
       <button type="button" class="moi-count active" data-moi="todo">Chưa mời (<span id="moiCountTodo">0</span>)</button>
       <button type="button" class="moi-count" data-moi="done">Đã mời (<span id="moiCountDone">0</span>)</button>
+    </div>
+    <div id="moiDetail" class="card" hidden>
+      <div class="btn-row moi-detail-nav">
+        <button type="button" id="btnMoiBack" class="btn-secondary">‹ Danh sách</button>
+        <button type="button" id="btnMoiPrev" class="btn-secondary">‹ Trước</button>
+        <button type="button" id="btnMoiNext" class="btn-secondary">Sau ›</button>
+      </div>
+      <div id="moiDetailName" class="guest-name"></div>
+      <div id="moiDetailMeta" class="muted small"></div>
+      <div id="moiDetailLink" class="moi-link"></div>
+      <div class="btn-row">
+        <button type="button" id="btnMoiDetailCopy" class="btn-secondary">Sao chép link</button>
+        <button type="button" id="btnMoiDetailToggle" class="btn-invite">Đánh dấu đã mời</button>
+        <button type="button" id="btnMoiDetailNewLink" class="btn-primary" hidden>Tạo link mới</button>
+      </div>
+      <div id="moiQuickEdit" hidden>
+        <p class="muted small">Xưng hô đang là “bạn” (mặc định) — sửa nhanh tên và xưng hô tại đây, không cần quay về tab Khách.</p>
+        <label class="field-label" for="mqName">Tên khách</label>
+        <input type="text" id="mqName" autocomplete="off" maxlength="100">
+        <label class="field-label" for="mqPronoun">Xưng hô</label>
+        <select id="mqPronoun"></select>
+        <p id="mqNote" class="muted small" hidden>Khách này đã nhận link mời — link cũ vẫn mở được với tên cũ. Muốn hiện tên mới thì tạo link mới và gửi lại.</p>
+        <p id="mqError" class="error-text"></p>
+        <div class="btn-row"><button type="button" id="btnMoiQuickSave" class="btn-primary">Lưu sửa nhanh</button></div>
+      </div>
     </div>
     <div id="moiList"></div>
 
@@ -204,6 +224,7 @@
       <section class="card">
         <h3>Đồng bộ Sheet</h3>
         <p class="muted small">So sánh danh sách trên máy với danh sách trên Sheet rồi ghi từng dòng có duyệt. Tiền mừng không lên Sheet và không hiện ở màn này. Mọi thao tác đọc/ghi danh sách đều cần mã khóa quản lý.</p>
+        <p class="muted small"><b>Đồng bộ chưa dùng được trên bản live</b> — chờ deploy server v2 và chạy xong 4 bước kiểm chứng cổng khóa (xem README). (Dòng này tạm thời, gỡ sau khi deploy v2.)</p>
         <button type="button" id="btnSyncCompare" class="btn-primary">So sánh với Sheet</button>
         <p id="syncStatus" class="muted small" hidden></p>
         <div id="syncRetryRow" hidden><button type="button" id="btnSyncRetry" class="btn-secondary">Thử lại</button></div>
@@ -226,7 +247,7 @@
 </main>
 
 <footer class="app-footer">
-  <p class="muted small">Bản thử vòng 59 — chưa đẩy live</p>
+  <p class="muted small">Quản lý cưới • Phiên bản v2</p>
 </footer>
 
 <!-- Hộp thêm/sửa khách -->
@@ -294,6 +315,19 @@
     <div class="btn-row">
       <button type="button" id="btnGroupSave" class="btn-primary">Lưu nhóm</button>
     </div>
+  </div>
+</div>
+
+<!-- Hộp quản lý nhóm (vòng 67: chuyển khỏi dưới danh sách Khách) -->
+<div id="groupManageModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Quản lý nhóm</h2>
+      <button type="button" id="btnGroupManageClose" class="btn-secondary">Đóng ✕</button>
+    </div>
+    <p class="muted small">Nhóm có khách thì phải chuyển khách sang nhóm khác trước khi xóa.</p>
+    <div id="groupList"></div>
+    <div class="btn-row"><button type="button" id="btnAddGroup" class="btn-secondary">+ Thêm nhóm</button></div>
   </div>
 </div>
 

@@ -113,7 +113,9 @@ cũ (`test-link-moi.py`, `test-detect-pronoun.py`). Ghi ở đây để không a
    cũ), chỉ khác chữ hoa/thường ở tên trong link (`?guest=`); `&goi=` đã
    khớp từ vòng 61 (`'Chị'`).
 
-## KIỂM CHỨNG needKey TRƯỚC KHI DEPLOY v2
+## KIỂM CHỨNG CỔNG KHÓA (mã lỗi 'key') TRƯỚC KHI DEPLOY v2
+
+**Mã lỗi là `'key'`; `needKey` là tên hàm kiểm tra trong Code.gs, không phải mã lỗi.** Mọi client (thiệp tay, CCM v33, app mới) đều kiểm tra `error === 'key'`; server trả `{ok:false, error:'key'}` khi mã sai/thiếu.
 
 **Làm trên laptop có mạng (Cốc Cốc/Chrome), không cần curl, không cần
 mã thật.** Mở trang kỷ niệm live <https://blvckd2096.github.io/DT-v2/>
@@ -162,7 +164,7 @@ fetch('https://script.google.com/macros/s/AKfycbxGkVC-pnendP4VVX-q6tGdiqhG1HqLvp
 Kỳ vọng: **trước khi deploy v2, bước này CHỈ để tham khảo, KHÔNG tính
 là đạt** — updateGuest chưa có trên server nên bước này chỉ chứng minh
 hành động chưa tồn tại, **KHÔNG chứng minh cổng khóa**. **Chỉ bước 1/2
-mới chứng minh needKey của bản cũ (BAN-THAT đang chạy).** **Sau khi
+mới chứng minh cổng khóa (mã lỗi 'key') của bản cũ (BAN-THAT đang chạy).** **Sau khi
 deploy v2**, kỳ vọng đúng `{ok:false, error:'key'}`.
 
 **Bước 4 — updateGuest key sai.** Như bước 3, thêm
@@ -196,7 +198,7 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
     phòng thủ (option trong form vốn đã là chữ thường).
 - Đồng bộ Sheet (mục 'Đồng bộ Sheet' trong Cài đặt, thay dòng placeholder):
   nút 'So sánh với Sheet' mở màn So sánh CHỈ ĐỌC. Mọi action đọc/ghi
-  danh sách đều cần mã (needKey phía server — sai mã trả
+  danh sách đều cần mã (hàm needKey phía server — sai mã trả
   `{ok:false, error:'key'}`); mã lấy từ phiên hoặc mã đã lưu
   (`qlc_manager_key`), không nhúng trong code. Một hằng duy nhất
   `SHEET_API_URL` (không ô nhập sửa trong giao diện).
@@ -230,7 +232,7 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 
 ## Phạm vi vòng 64 — sửa theo nhận xét vòng 63, không thêm tính năng
 
-- **Kiểm chứng needKey trên /exec thật: CHƯA KIỂM CHỨNG được từ VM.**
+- **Kiểm chứng cổng khóa (mã lỗi 'key') trên /exec thật: CHƯA KIỂM CHỨNG được từ VM.**
   Thử bằng curl (3 lần: getGuestLinks không key, getGuestLinks key sai,
   updateGuest key sai) đều không tới được server: /exec trả 302 về
   `script.googleusercontent.com/macros/echo?...`, trang đó trả
@@ -287,8 +289,8 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 
 ## Phạm vi vòng 65 — rà + chuẩn bị thử tay, không thêm tính năng
 
-- **Thủ tục kiểm chứng needKey (điểm 1 vòng 64):** mục mới 'KIỂM CHỨNG
-  needKey TRƯỚC KHI DEPLOY v2' ở đầu phần đồng bộ Sheet — 4 bước chạy
+- **Thủ tục kiểm chứng cổng khóa (mã lỗi 'key') (điểm 1 vòng 64):** mục mới 'KIỂM CHỨNG CỔNG KHÓA (mã lỗi 'key')
+  TRƯỚC KHI DEPLOY v2' ở đầu phần đồng bộ Sheet — 4 bước chạy
   trên Console của trình duyệt laptop có mạng (getGuestLinks /
   updateGuest, không key và key sai giả), kèm kỳ vọng từng bước và điều
   kiện DỪNG (trả dữ liệu khách hoặc `ok:true` thì dừng toàn bộ đồng bộ,
@@ -330,13 +332,13 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 
 ## Phạm vi vòng 66 — đẩy app lên CCMv2 + sửa README theo nhận xét vòng 65
 
-- **Sửa thủ tục needKey (điểm 1–3 vòng 65):** mục 'KIỂM CHỨNG needKey
+- **Sửa thủ tục kiểm chứng cổng khóa (điểm 1–3 vòng 65):** mục 'KIỂM CHỨNG CỔNG KHÓA (mã lỗi 'key')
   TRƯỚC KHI DEPLOY v2' bổ sung: (a) lỗi CORS/không đọc được phản hồi là
   LỖI CÁCH THỬ, không phải kết quả — chỉ khi Console hiện đúng JSON
   `{ok:false, error:'key'}` mới tính là ĐẠT, còn lại là CHƯA ĐẠT (thử lại
   từ trang khác hoặc báo lại); lệnh đã có header
   `Content-Type: text/plain;charset=utf-8` giống client thật. (b) Chỉ
-  bước 1/2 mới chứng minh needKey của bản cũ (BAN-THAT đang chạy); bước
+  bước 1/2 mới chứng minh cổng khóa (mã lỗi 'key') của bản cũ (BAN-THAT đang chạy); bước
   3/4 TRƯỚC khi deploy v2 chỉ chứng minh updateGuest chưa tồn tại, KHÔNG
   chứng minh cổng khóa — chỉ để tham khảo, không tính là đạt; bước 3/4
   chỉ có giá trị đầy đủ SAU khi deploy v2. Cách ghi cũ 'trả lỗi khác
@@ -348,10 +350,168 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
   KIEM-TRA-TAY-IPHONE.md bước 1–9 → sửa lỗi phát sinh. **CHƯA làm màn
   Tiền.** Song song, luồng riêng không chặn việc đẩy app: anh gửi file
   server v2 cho em duyệt bản cuối rồi mới deploy v2 (không deploy trước
-  khi duyệt xong); deploy v2 + 4 bước needKey xong mới thử đồng bộ trên
+  khi duyệt xong); deploy v2 + 4 bước kiểm chứng cổng khóa xong mới thử đồng bộ trên
   iPhone (bước 10 checklist).
 - **Repo CCMv2:** đã tạo 04/12, link live dự kiến
   https://blvckd2096.github.io/CCMv2/ (kiểm chứng sau khi đẩy + bật Pages).
+- **Đã đẩy + bật Pages (04/12 ~07:38–07:46):** app v1 đã đẩy lên CCMv2
+  (commit `1ae3c820`, 12 file, anh đã bấm duyệt); anh bật Pages, link live
+  đã mở được, em kiểm chứng byte-identical (index.html + version.json v1).
+  Thử tay iPhone 04/12 ~08:06: anh báo 'test hết rồi. Ok nha.' — bước
+  1–8, 11–12 đạt; bước 9 bỏ qua (màn Tiền chưa làm), bước 10 bỏ qua (chưa
+  deploy v2). Cách mở đã thử (Safari hay cả biểu tượng màn hình chính)
+  chưa xác nhận — đang hỏi anh.
+
+## Phạm vi vòng 67 — giao diện + thống nhất tên mã lỗi, CHƯA ĐẨY
+
+- **Tên mã lỗi đã chọn: `'key'`.** Kiểm tra bằng grep: cả 3 client
+  (thiệp tay `isKeyError` kiểm tra `error === 'key'`, CCM v33
+  `d.error === 'key'`, app mới `data.error === 'key'`) và server v2
+  (hàm `needKey` trả `{ok:false, error:'key'}`) đều dùng `'key'` trên dây
+  — đổi mã lỗi sẽ làm hỏng xử lý lỗi của 3 trang live nên GIỮ `'key'`,
+  không đổi mã lỗi trên dây. Chỉ sửa tên gọi: README dùng `'key'` cho mã
+  lỗi và 'cổng khóa' cho cơ chế kiểm tra; `needKey` chỉ còn là tên hàm
+  kiểm tra trong Code.gs (ghi rõ 1 dòng ở đầu mục kiểm chứng cổng khóa).
+  Client app mới (`app.js`) và chú thích file server v2 sửa theo cùng
+  cách (không đổi logic).
+- **Đồng bộ Sheet:** thêm 1 dòng tạm trong Cài đặt: 'Đồng bộ chưa dùng
+  được trên bản live — chờ deploy server v2 và chạy xong 4 bước kiểm
+  chứng cổng khóa (xem README).' (Gỡ sau khi deploy v2.) Không chặn hay
+  vô hiệu hóa nút.
+- **Thanh 4 mục chính:** làm lại thành thanh điều hướng cố định ở đáy màn
+  hình (mỗi mục có biểu tượng SVG inline + nhãn chữ, mục đang chọn tô
+  nổi bằng accent + chữ đậm, nút cao tối thiểu 44px); chừa safe-area dưới
+  cùng của iPhone (`env(safe-area-inset-bottom)`); đệm cuối nội dung
+  (chiều cao thanh + safe-area) để thanh không che nội dung; toast dời
+  lên trên thanh.
+- **Từ Khách sang Mời:** bấm thẻ khách ở tab Khách thì sang tab Mời, chọn
+  sẵn đúng khách đó (link + thiệp tay hiện ngay). Tab Mời có nút quay lại
+  danh sách, khách trước/sau (theo thứ tự danh sách đang lọc). Quay về
+  Khách giữ bộ lọc (bên, tìm, lọc nhóm) và vị trí cuộn. Nút trạng thái,
+  Sửa, Xóa chỉ chạy việc riêng (stopPropagation), không kích hoạt chuyển
+  tab. Khách có xưng hô mặc định 'bạn' thì có sửa nhanh tên + xưng hô
+  ngay trong tab Mời (orig không đổi khi sửa tên — giống form sửa khách).
+- **Thẻ khách gọn:** chỉ tên, bên • nhóm, nhãn trạng thái mời (pill, bấm
+  đổi trạng thái, trông rõ là bấm được). Sửa/Xóa vào menu ba chấm trên
+  thẻ. Xóa vẫn xác nhận + Hoàn tác như cũ. Số tiền (nếu có) giữ lại nhỏ
+  gọn sau tên — bước 2 checklist kiểm tra tiền trên thẻ; ghi chú đã bỏ
+  khỏi thẻ.
+- **Sửa nhỏ:** khung Hoàn tác chỉ hiện khi vừa xóa, kèm 'Đã xóa <tên>',
+  tự ẩn sau 10 giây; bỏ nút Hoàn tác thường trực. Dòng mô tả dưới tiêu
+  đề đổi thành số khách + số đã mời, cập nhật theo dữ liệu thật. Khối
+  Nhóm dời khỏi dưới danh sách sang hộp 'Quản lý nhóm' (nút mở ở tab
+  Khách, không cần mã khóa).
+- **Phiên bản:** tăng cùng lúc version.json → `'v2'`, `APP_VERSION` →
+  `'v2'`, cache service worker → `'quan-ly-cuoi-v2'`. Banner cập nhật
+  kiểm chứng bằng mô phỏng (mở bản v1 rồi chuyển sang file v2, banner
+  phải hiện). **KHÔNG ĐẨY lên CCMv2 trong vòng này** — chỉ chuẩn bị sẵn,
+  chờ anh duyệt rồi mới đẩy (tăng version để banner chạy).
+- **Lỗi thấy khi test vòng 67, đã sửa:** (a) banner cập nhật HIỆN CẢ KHI
+  CHƯA CÓ BẢN MỚI — `.banner` đặt `display:flex` nên đè thuộc tính
+  `hidden` (quy tắc mặc định của trình duyệt thua CSS của class); sửa
+  bằng quy tắc chung `[hidden] { display: none !important; }` ở đầu
+  style.css (bảo vệ luôn các phần tử `hidden` khác). Lỗi này CÓ trên bản
+  v1 live (banner luôn hiện) — v2 sửa. (b) Hộp form nhóm / hộp xác nhận
+  mở chồng lên hộp Quản lý nhóm thì bị hộp dưới che mất nút (cùng
+  z-index 50, hộp mở sau nằm dưới do thứ tự DOM); sửa bằng
+  `#groupFormModal { z-index: 60; }`, `#confirmModal { z-index: 70; }`.
+- **KHÔNG làm màn Tiền, KHÔNG đổi cấu trúc dữ liệu.**
+
+## Phạm vi vòng 68 — dọn file server v2 + sửa nhỏ, CHƯA ĐẨY
+
+- **Dọn chú thích đầu file server v2** (file nháp
+  `thiep-backend-apps-script-UPDATEGUEST-v2.gs`, CHƯA DEPLOY): viết lại
+  ngắn, đúng một phiên bản — file là gì (sao chép BAN-THAT + thêm
+  updateGuest + LockService), triển khai (dán vào project 'DnT-v2',
+  deploy giữ nguyên /exec cũ, chỉ sau khi Claude duyệt), lùi lại
+  (deploy lại BAN-THAT cũ), mã lỗi khóa là `'key'`, mã khóa đọc từ
+  MANAGER_KEYS, rủi ro chưa chống dò mã. Bỏ hết số vòng gây nhầm
+  ('vòng 63/64/67'), dòng 'bản 249 dòng đang chạy' (BAN-THAT thật có 371
+  dòng), hướng dẫn tạo bản sao project để thử (đã lỗi thời — file này
+  dán vào project thật). KHÔNG đổi logic (chỉ chú thích + backupLinksTab
+  dưới đây); kiểm tra bằng node --check.
+- **backupLinksTab mới — ghi vào tab tạm trước rồi mới thay:** sao chép
+  toàn bộ tab 'Link mời' sang tab tạm 'Sao lưu tạm' (copyTo chép cả giá
+  trị lẫn định dạng trong một thao tác), đọc lại tab tạm kiểm tra nhẹ đủ
+  số dòng (chỉ là kiểm tra nhẹ — tab tạm là bản copyTo của chính tab gốc
+  nên gần như luôn bằng nhau, KHÔNG chứng minh ghi thành công), rồi mới
+  xóa mọi tab sao lưu cùng ngày và đổi tên tab tạm thành tên tab cùng
+  ngày. Ghi tab tạm lỗi thì tab cũ còn nguyên, updateGuest hủy như cũ.
+  Giới hạn còn lại xem mục 'Rủi ro còn lại' (mục 2).
+- **Xác nhận 3 điểm needKey vòng 65 đã có trong README** (mục 'KIỂM
+  CHỨNG CỔNG KHÓA' trên đây): (a) lỗi CORS/redirect hoặc không đọc được
+  phản hồi = CHƯA đạt; (b) bước 3/4 chỉ có giá trị SAU khi deploy v2
+  (trước deploy chỉ để tham khảo, không tính là đạt; chỉ bước 1/2 chứng
+  minh cổng khóa bản cũ); (c) không dán mã thật vào lệnh thử, đóng tab
+  sau khi xong. Không phải sửa gì thêm. Điểm 'updateGuest chưa kiểm
+  xưng hô hợp lệ ở mức server' chỉ ghi nhận, không sửa (client đã kiểm).
+- **Câu 0 khách trong tab Mời:** danh sách trống mà chưa có khách nào
+  thì hiện 'Chưa có khách nào.' (trước đây hiện 'Tất cả khách đã được
+  mời.' gây hiểu lầm). Còn khách nhưng lọc hết thì giữ câu cũ ('Tất cả
+  khách đã được mời.' khi mọi khách đã mời là đúng). Số tiền trên thẻ
+  khách GIỮ NGUYÊN (theo quyết định vòng 66/67).
+- **KHÔNG ĐẨY v2 lên CCMv2 trong vòng này.** Live link đang chạy v1
+  (Pages đã bật 04/12, kiểm chứng version.json live = v1) nên đẩy v2
+  lên SẼ ảnh hưởng link live — Claude tưởng Pages chưa bật, thông tin
+  này cần sửa (xem TÓM TẮT vòng 68).
+
+## Phạm vi vòng 69 — bọc khóa cho replaceGuestLinks/clearGuestLinks + sửa lời lẽ, CHƯA ĐẨY
+
+- **Bọc khóa cho `replaceGuestLinks` và `clearGuestLinks`** (file server
+  nháp `thiep-backend-apps-script-UPDATEGUEST-v2.gs`, CHƯA DEPLOY): cả hai
+  action giờ dùng LockService.getScriptLock() theo đúng mẫu updateGuest —
+  needKey trước, kiểm tra đầu vào trước, tryLock(10000) không được thì
+  trả {ok:false, error:'busy'}, toàn bộ phần việc (gồm gọi
+  backupLinksTab) nằm TRONG khóa, releaseLock chỉ ở finally. Mọi đường
+  gọi backupLinksTab (updateGuest, replaceGuestLinks, clearGuestLinks)
+  giờ đều nằm trong khóa. updateGuest KHÔNG đổi. Kiểm tra bằng
+  node --check.
+- **Sửa lời lẽ về bước kiểm tra "đủ số dòng":** bước này chỉ là kiểm tra
+  nhẹ (tab tạm là bản copyTo của chính tab gốc nên gần như luôn bằng
+  nhau), KHÔNG chứng minh ghi thành công — đã sửa trong README (mục
+  'Phạm vi vòng 68', mục 'Rủi ro còn lại' mục 2) và trong chú thích đầu
+  file .gs (mục 1 phần 'KHÁC BIỆT' + chú thích trước hàm backupLinksTab
+  + chú thích bước 2 trong hàm).
+- **Thứ tự không đổi:** sửa README + bọc khóa → anh deploy v2 → chạy 4
+  bước needKey trên laptop → mới thử đồng bộ trên iPhone. Đẩy v2 lên
+  Pages chỉ sau khi server v2 đã qua 4 bước (Pages đã bật, đẩy sẽ ảnh
+  hưởng link live).
+- **KHÔNG ĐẨY v2 lên CCMv2 trong vòng này.** Live link đang chạy v1
+  (kiểm chứng version.json live = v1).
+
+## Phạm vi vòng 70 — lọc phần tử hợp lệ replaceGuestLinks + giả định project + xác nhận client 'busy', CHƯA ĐẨY
+
+- **Lọc phần tử hợp lệ trong `replaceGuestLinks`** (file server nháp
+  `thiep-backend-apps-script-UPDATEGUEST-v2.gs`, CHƯA DEPLOY): lọc
+  body.guests TRƯỚC khi lấy khóa, chỉ giữ phần tử có id VÀ name (không
+  rỗng sau khi trim, đúng điều kiện vòng lặp bỏ qua phần tử); mảng đã
+  lọc rỗng thì trả {ok:false, error:'empty'}, KHÔNG lấy khóa, KHÔNG sao
+  lưu, KHÔNG xóa gì. Vòng lặp trong khóa ghi mảng ĐÃ LỌC, giữ guard
+  continue như cũ cho an toàn. updateGuest/clearGuestLinks KHÔNG đổi.
+  Kiểm tra bằng node --check.
+- **"Chỉ project 'DnT-v2' ghi Sheet này" là GIẢ ĐỊNH chưa kiểm chứng**
+  (mục 'Rủi ro còn lại' mục 2): em không xem được các project Apps
+  Script khác của anh — anh xác nhận giúp có project nào khác ghi Sheet
+  này không.
+- **Client xử lý 'busy' đã đúng, không sửa code:** sheetPost chỉ thử
+  lại 1 lần sau 900ms khi fetch LỖI (mất mạng), lỗi JSON (gồm 'busy')
+  trả về ngay, không tự gửi lại ngầm; syncErrorText cho 'busy' là
+  "Máy chủ đang bận — bấm Thử lại."; mọi chỗ ghi đồng bộ hiện câu đó +
+  nút Thử lại (bấm mới chạy lại, không tự chạy). Test mới
+  test-dong-bo-busy-2.py: setInvited và addGuests trả 'busy' → hiện
+  đúng câu Thử lại, mỗi action chỉ gọi 1 lần.
+- **Trang thiệp tay live (chỉ đọc, không sửa):** apiPost cũng chỉ thử
+  lại 1 lần khi fetch lỗi, lỗi 'busy' trả về ngay không tự gửi lại;
+  nhưng persistAll và khôi phục từ file chỉ hiện lỗi chung chung ("Chưa
+  lưu online được — kiểm tra mạng rồi tải lại trang."), không phân biệt
+  riêng 'busy'. Sửa trang live là việc riêng, không làm trong vòng này.
+- **Thứ tự deploy không đổi:** dán file v2 vào project 'DnT-v2' +
+  đặt MANAGER_KEYS + deploy "New version" giữ /exec cũ → 4 bước
+  needKey trên laptop → kiểm tra link mời cũ + RSVP/lời chúc → đạt rồi
+  mới đẩy CCMv2 v2 lên Pages + thử iPhone; bước 1 hoặc 2 lỗi thì deploy
+  lại BAN-THAT.gs để lùi.
+- **KHÔNG ĐẨY v2 lên CCMv2 trong vòng này.** Live link đang chạy v1
+  (kiểm chứng version.json live = v1).
 
 ## Nơi lưu mã khóa
 
@@ -377,25 +537,39 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
    ngẫu nhiên (tối thiểu 12 ký tự, server + client đều kiểm tra; nên đặt
    16 ký tự trở lên, trộn chữ hoa, chữ thường và số), không chia sẻ mã, lộ
    mã thì xoay MANAGER_KEYS. **Rủi ro này CŨNG CÓ ở server BAN-THAT đang
-   chạy** (mọi action ghi + getGuestLinks đều chỉ dựa vào needKey), không
+   chạy** (mọi action ghi + getGuestLinks đều chỉ dựa vào hàm needKey), không
    phải mới do file nháp updateGuest gây ra.
 2. **Sao lưu tab cùng ngày chỉ là trước lần ghi gần nhất.** Mỗi lần ghi
-   lên Sheet, tab sao lưu cùng ngày bị ghi đè bằng trạng thái mới nhất
-   TRƯỚC lần ghi đó (xóa nội dung cũ rồi chép lại). Chỉ khôi phục được
-   trạng thái trước lần ghi gần nhất, KHÔNG phải trạng thái đầu ngày.
-   Muốn giữ bản đầu ngày thì tự sao chép tab 'Link mời' sang tab mới
-   trước khi làm việc trong ngày.
-3. **Cổng khóa needKey chưa kiểm chứng trên /exec thật** (xem mục vòng 64
+   lên Sheet, tab sao lưu cùng ngày bị thay bằng trạng thái mới nhất
+   TRƯỚC lần ghi đó. Chỉ khôi phục được trạng thái trước lần ghi gần
+   nhất, KHÔNG phải trạng thái đầu ngày. Muốn giữ bản đầu ngày thì tự
+   sao chép tab 'Link mời' sang tab mới trước khi làm việc trong ngày.
+   Cách ghi mới (file server v2): sao chép toàn bộ sang tab tạm 'Sao lưu
+   tạm' trước, đọc lại tab tạm kiểm tra nhẹ đủ số dòng (chỉ là kiểm tra
+   nhẹ — tab tạm là bản copyTo của chính tab gốc nên gần như luôn bằng
+   nhau, KHÔNG chứng minh ghi thành công), rồi mới xóa tab cũ cùng ngày
+   và đổi tên tab tạm — nên ghi lỗi giữa chừng không làm mất bản cũ.
+   Mọi action gọi backupLinksTab (updateGuest, replaceGuestLinks,
+   clearGuestLinks) đều giữ khóa script nên 2 lệnh đồng thời không giẫm
+   lên tab tạm 'Sao lưu tạm' và không trùng tên khi đổi tên tab trong
+   cùng một giây (khóa chỉ serializes trong cùng project 'DnT-v2' — nếu
+   2 project Apps Script khác nhau cùng ghi một Sheet thì vẫn giẫm nhau,
+   nhưng "chỉ project 'DnT-v2' ghi Sheet này" là GIẢ ĐỊNH chưa kiểm chứng
+   — em không xem được các project Apps Script khác của anh; anh xác nhận
+   giúp có project nào khác ghi Sheet này không). Giới hạn còn lại:
+   nếu lỗi đúng lúc xóa tab cũ / đổi tên (sau khi tab tạm đã ghi xong)
+   thì bản sao lưu nằm ở tab tên 'Sao lưu tạm' — tìm lại theo tên đó.
+3. **Cổng khóa (mã lỗi 'key') chưa kiểm chứng trên /exec thật** (xem mục vòng 64
    trên đây). Thứ tự deploy: duyệt file cuối → deploy → thử không key và
    key sai → mới thử đồng bộ trên iPhone. Nếu server cho qua khi không có
    mã hoặc sai mã thì DỪNG, không dùng đồng bộ.
 
 ## KIỂM TRA BẮT BUỘC TRƯỚC KHI ĐẨY LIVE
 
-Chưa làm được vì chưa đẩy code/bật Pages — làm ngay khi link live
-<https://blvckd2096.github.io/CCMv2/> mở được (repo CCMv2 đã tạo 04/12;
-link CHƯA kiểm chứng), trước khi đưa cho các em dùng. Checklist từng
-bước xem
+Link live <https://blvckd2096.github.io/CCMv2/> đã mở được (đẩy v1
+04/12, bật Pages 04/12, kiểm chứng byte-identical). Thử tay 04/12
+~08:06: bước 1–8, 11–12 đạt; bước 9 bỏ qua (màn Tiền chưa làm), bước 10
+bỏ qua (chưa deploy v2). Checklist từng bước xem
 `KIEM-TRA-TAY-IPHONE.md` (12 bước: mở app, nhập JSON cũ, thêm/sửa khách,
 sao chép link, tạo link mới, xuất PNG, chia sẻ, đánh dấu đã mời, ghi tiền,
 đồng bộ Sheet, banner SW, thử cả Safari và biểu tượng màn hình chính).
@@ -433,19 +607,21 @@ Thử tay ĐẦU TIÊN (rủi ro cao nhất):
 
 ## Cấu trúc file
 
-- `index.html` — khung 4 tab + màn nhập mã + hộp nhập sao lưu + hộp xác nhận
-  + form thêm/sửa khách + form thêm/đổi tên nhóm.
+- `index.html` — khung 4 tab (thanh điều hướng cố định ở đáy, vòng 67)
+  + màn nhập mã + hộp nhập sao lưu + hộp xác nhận + form thêm/sửa khách
+  + form thêm/đổi tên nhóm + hộp quản lý nhóm + chi tiết khách ở màn Mời.
 - `db.js` — IndexedDB kho riêng `quan-ly-cuoi` v1 (2 store guests/groups).
-- `app.js` — `APP_VERSION='v1'`, trình tạo link, nhập JSON, khóa Cài đặt,
+- `app.js` — `APP_VERSION='v2'`, trình tạo link, nhập JSON, khóa Cài đặt,
   xuất sao lưu, banner cập nhật, trạng thái html2canvas, màn Khách
-  (danh sách/tìm/lọc, thêm/sửa/xóa khách, quản lý nhóm), màn Mời
-  (danh sách Chưa/Đã mời, sao chép link, tạo link mới, xem trước thiệp,
+  (danh sách/tìm/lọc, thêm/sửa/xóa khách, quản lý nhóm, bấm thẻ sang màn
+  Mời), màn Mời (danh sách Chưa/Đã mời, chi tiết khách + khách
+  trước/sau + sửa nhanh, sao chép link, tạo link mới, xem trước thiệp,
   xuất PNG, chia sẻ ảnh), đồng bộ Sheet (`SHEET_API_URL`, `sheetPost`,
   màn So sánh, ghi từng dòng có duyệt: `syncFromSheet` / `syncToSheet` /
   `syncSetInvited` / `syncAddToSheet` / `syncAddToLocal`).
 - `style.css` — biến màu dùng lại từ CCM (trai #477FA5, gái #EE7FA8).
-- `version.json` — `{"version":"v1"}` (khớp `APP_VERSION` trong app.js).
-- `service-worker.js` — cache `quan-ly-cuoi-v1` (mẫu CCM).
+- `version.json` — `{"version":"v2"}` (khớp `APP_VERSION` trong app.js).
+- `service-worker.js` — cache `quan-ly-cuoi-v2` (mẫu CCM).
 - `manifest.json` — PWA `Quản lý cưới`.
 - `vendor/html2canvas.min.js` — html2canvas 1.4.1 (198689 byte).
 - `HUONG-DAN.md` — hướng dẫn cho các em dùng (vòng 64, không có màn
@@ -470,6 +646,6 @@ File server nháp (không deploy): `~/workspace/goals/c-i-ch-ng-m-nh-wedding-gue
 (vòng 64), vòng 65 xác nhận releaseLock + thêm chú thích chống hồi quy
 (không sửa logic). **Đây là bản cuối để anh gửi lại cho em duyệt trước
 khi deploy.** Bản v1 đã bỏ (v2 thay thế). Thứ tự deploy: duyệt
-file cuối → deploy giữ nguyên /exec → 4 bước kiểm chứng needKey (xem mục
-'KIỂM CHỨNG needKey TRƯỚC KHI DEPLOY v2') → mới thử đồng bộ trên iPhone;
+file cuối → deploy giữ nguyên /exec → 4 bước kiểm chứng cổng khóa (xem mục
+'KIỂM CHỨNG CỔNG KHÓA (mã lỗi 'key') TRƯỚC KHI DEPLOY v2') → mới thử đồng bộ trên iPhone;
 rollback = deploy lại bản BAN-THAT.gs cũ.

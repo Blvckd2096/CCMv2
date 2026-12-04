@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v1';
+  const APP_VERSION = 'v2';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---
@@ -658,9 +658,10 @@
   // App vẫn đủ dùng khi không có Sheet: màn này chỉ đọc/so sánh rồi ghi
   // từng dòng có duyệt, KHÔNG ghi hàng loạt, KHÔNG tự động. Tiền mừng
   // KHÔNG xuất hiện ở màn này và KHÔNG gửi lên Sheet.
-  // Mọi action đọc/ghi danh sách đều cần mã (needKey phía server — sai mã
-  // trả {ok:false, error:'key'}). Mã lấy từ phiên (keySession) hoặc mã đã
-  // lưu (qlc_manager_key), KHÔNG nhúng trong code.
+  // Mọi action đọc/ghi danh sách đều cần mã (hàm needKey phía server —
+  // sai mã trả {ok:false, error:'key'}). Mã lỗi là 'key'; needKey chỉ là
+  // tên hàm kiểm tra trong Code.gs, không phải mã lỗi. Mã lấy từ phiên
+  // (keySession) hoặc mã đã lưu (qlc_manager_key), KHÔNG nhúng trong code.
   let syncSheetRows = null; // bản Sheet vừa đọc (để duyệt/so sánh lại)
   let syncBusy = false;
 
@@ -1007,6 +1008,14 @@
   function normSearch(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
   }
+  // Dòng mô tả dưới tiêu đề (vòng 67): số khách + số đã mời, cập nhật
+  // theo dữ liệu thật (thay câu mục tiêu dự án cũ).
+  function updateHeaderStats() {
+    const el = $('#appSubtitle');
+    if (!el) return;
+    const invited = guests.filter((g) => g.invited).length;
+    el.textContent = guests.length + ' khách • ' + invited + ' đã mời';
+  }
   function renderGuestList() {
     const countEl = $('#guestCount');
     const listEl = $('#guestList');
@@ -1022,6 +1031,7 @@
     let countText = guests.length + ' khách • ' + groups.length + ' nhóm (' + sideName(currentSide) + ' ' + sideGuests.length + ')';
     if (q || groupFilter) countText += ' • Hiển thị ' + shownSorted.length + ' khách';
     countEl.textContent = countText;
+    updateHeaderStats();
     if (!guests.length) {
       listEl.innerHTML = '<p class="muted">Chưa có khách nào. Nhập file sao lưu JSON ở Cài đặt để đưa dữ liệu cũ sang.</p>';
       return;
@@ -1030,28 +1040,60 @@
       listEl.innerHTML = '<p class="muted">Không tìm thấy khách nào khớp.</p>';
       return;
     }
+    // Thẻ gọn (vòng 67): chỉ tên, bên • nhóm, nhãn trạng thái bấm được
+    // (pill, chạm đổi ngay) và nút ba chấm mở menu Sửa/Xóa. Số tiền (nếu
+    // có) giữ lại nhỏ gọn sau tên — bước 2 checklist kiểm tra tiền trên
+    // thẻ; ghi chú đã bỏ khỏi thẻ. Bấm vào thẻ (không phải nút) thì sang
+    // tab Mời và chọn sẵn khách đó.
     listEl.innerHTML = shownSorted.map((g) => {
       const money = (g.amount !== null && g.amount !== undefined)
-        ? '<span class="guest-money">' + esc(DB.formatAmount(g.amount)) + 'đ</span>' : '';
-      return '<div class="guest-card" data-id="' + esc(g.id) + '">' +
-        '<div class="guest-main"><div class="guest-name">' + esc(linkDisplayName(g)) + '</div>' +
-        '<div class="muted small">' + esc(sideName(g.side)) + ' • ' + esc(groupName(g.groupId)) + (g.peopleCount ? ' • ' + g.peopleCount + ' người' : '') + '</div>' +
-        (g.note ? '<div class="muted small">' + esc(g.note) + '</div>' : '') + money + '</div>' +
+        ? ' <span class="guest-money">' + esc(DB.formatAmount(g.amount)) + 'đ</span>' : '';
+      return '<div class="guest-card" data-id="' + esc(g.id) + '" role="button" tabindex="0">' +
+        '<div class="guest-main"><div class="guest-name">' + esc(linkDisplayName(g)) + money + '</div>' +
+        '<div class="muted small">' + esc(sideName(g.side)) + ' • ' + esc(groupName(g.groupId)) + (g.peopleCount ? ' • ' + g.peopleCount + ' người' : '') + '</div></div>' +
         '<div class="guest-actions">' +
-        '<button type="button" class="btn-invite" data-act="toggle" data-id="' + esc(g.id) + '">' + (g.invited ? 'Đã mời ✓' : 'Chưa mời') + '</button>' +
-        '<button type="button" class="btn-secondary" data-act="edit" data-id="' + esc(g.id) + '">Sửa</button>' +
+        '<button type="button" class="invite-label' + (g.invited ? ' invited' : '') + '" data-act="toggle" data-id="' + esc(g.id) + '" aria-label="Đổi trạng thái mời">' + (g.invited ? 'Đã mời ✓' : 'Chưa mời') + '</button>' +
+        '<button type="button" class="menu-btn" data-act="menu" data-id="' + esc(g.id) + '" aria-label="Mở menu khách" aria-haspopup="true">⋯</button>' +
+        '<div class="guest-menu" data-menu="' + esc(g.id) + '" hidden>' +
+        '<button type="button" data-act="edit" data-id="' + esc(g.id) + '">Sửa</button>' +
         '<button type="button" class="btn-danger" data-act="delete" data-id="' + esc(g.id) + '">Xóa</button>' +
-        '</div></div>';
+        '</div></div></div>';
     }).join('');
     // innerHTML mới nên phải gắn lại sự kiện cho các nút trong thẻ.
-    listEl.querySelectorAll('button[data-act]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const id = b.dataset.id;
-        if (b.dataset.act === 'toggle') toggleInvited(id);
-        else if (b.dataset.act === 'edit') openGuestForm(id);
-        else if (b.dataset.act === 'delete') askDeleteGuest(id);
+    // Nút trạng thái/Sửa/Xóa/menu chỉ chạy việc của riêng nó
+    // (stopPropagation) — KHÔNG kích hoạt chuyển sang tab Mời.
+    listEl.querySelectorAll('.guest-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        goToMoiGuest(card.dataset.id);
+      });
+      card.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
+          e.preventDefault();
+          goToMoiGuest(card.dataset.id);
+        }
       });
     });
+    listEl.querySelectorAll('button[data-act]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = b.dataset.id;
+        if (b.dataset.act === 'toggle') toggleInvited(id);
+        else if (b.dataset.act === 'menu') toggleGuestMenu(id);
+        else if (b.dataset.act === 'edit') { closeGuestMenus(); openGuestForm(id); }
+        else if (b.dataset.act === 'delete') { closeGuestMenus(); askDeleteGuest(id); }
+      });
+    });
+  }
+  function closeGuestMenus() {
+    $$('.guest-menu').forEach((m) => { m.hidden = true; });
+  }
+  function toggleGuestMenu(id) {
+    const menu = document.querySelector('.guest-menu[data-menu="' + id + '"]');
+    if (!menu) return;
+    const wasHidden = menu.hidden;
+    closeGuestMenus();
+    menu.hidden = !wasHidden;
   }
   function renderGroupFilter() {
     const sel = $('#groupFilter');
@@ -1249,12 +1291,15 @@
   function readUndoDelete() {
     try { const v = JSON.parse(localStorage.getItem(LS.undoDelete) || 'null'); return (v && v.id && v.name) ? v : null; } catch (e) { return null; }
   }
+  // Khung Hoàn tác (vòng 67): CHỈ hiện khi vừa xóa (kèm 'Đã xóa <tên>'),
+  // tự ẩn sau 10 giây. Không còn nút Hoàn tác thường trực — hết 10 giây
+  // thì không hoàn tác được nữa (bản hoàn tác vẫn giữ trong LocalStorage
+  // tới lần xóa sau). Hàm này chỉ ẨN khung khi không còn gì để hoàn tác,
+  // không bao giờ tự hiện khung.
   function updateDeleteUndoUI() {
     const bar = $('#deleteUndoBar');
-    const btn = $('#btnUndoDelete');
-    const has = !!readUndoDelete();
-    if (btn) btn.hidden = !has;
-    if (!has && bar) bar.hidden = true;
+    if (!bar) return;
+    if (!readUndoDelete()) bar.hidden = true;
   }
   function askDeleteGuest(id) {
     const g = guests.find((x) => x.id === id);
@@ -1300,7 +1345,9 @@
     try {
       if (pendingGroupAction.mode === 'rename') await renameGroup(pendingGroupAction.id, name);
       else await createGroup(currentSide, name);
-      closeAll();
+      // Chỉ đóng hộp form nhóm, giữ hộp Quản lý nhóm đang mở để thấy
+      // danh sách nhóm mới (vòng 67).
+      closeOverlay('#groupFormModal');
       renderAllKhach();
       toast(pendingGroupAction.mode === 'rename' ? 'Đã đổi tên nhóm.' : 'Đã thêm nhóm “' + name + '”.');
     } catch (e) { errEl.textContent = e.message; }
@@ -1314,6 +1361,10 @@
   let selectedMoiId = null;
   let moiLastBlob = null;
   let moiLastUrl = '';
+  // Chi tiết khách khi vào tab Mời từ tab Khách (vòng 67).
+  let moiDetailMode = false;
+  let khachReturnState = null; // {search, groupFilter, scrollY} trước khi sang Mời
+  let lastQuickEditId = null; // khách đang sửa nhanh (để không ghi đè lúc gõ)
   // Sao chép link trên Safari iPhone: dùng nút bấm trực tiếp (cần thao
   // tác người dùng) → navigator.clipboard.writeText; lỗi/bị chặn thì dự
   // phòng bằng execCommand('copy') qua textarea tạm; vẫn lỗi thì hiện
@@ -1363,7 +1414,11 @@
     }
     const shown = (moiFilter === 'done' ? done : todo).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
     if (!shown.length) {
-      listEl.innerHTML = '<p class="muted">' + (moiFilter === 'done' ? 'Chưa có khách nào đã mời.' : 'Tất cả khách đã được mời.') + '</p>';
+      // 0 khách: luôn 'Chưa có khách nào.'; còn khách nhưng lọc hết thì giữ câu cũ
+      // ('Tất cả khách đã được mời.' khi mọi khách đã mời là đúng, không đổi).
+      const msg = guests.length === 0 ? 'Chưa có khách nào.'
+        : (moiFilter === 'done' ? 'Chưa có khách nào đã mời.' : 'Tất cả khách đã được mời.');
+      listEl.innerHTML = '<p class="muted">' + msg + '</p>';
     } else {
       listEl.innerHTML = shown.map((g) => {
         const link = buildInviteLink(g, groupName(g.groupId));
@@ -1392,12 +1447,116 @@
       });
     }
     refreshMoiPreview();
+    renderMoiDetail();
   }
   function selectMoiGuest(id) {
     selectedMoiId = id;
     renderMoi();
     const stage = $('#moiStage');
     if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  // ---------- Từ Khách sang Mời (vòng 67) ----------
+  // Bấm thẻ khách ở tab Khách → sang tab Mời, chọn sẵn đúng khách đó,
+  // thấy ngay link + thiệp. Lưu lại bộ lọc và vị trí cuộn của tab Khách
+  // để quay về đúng chỗ cũ.
+  function goToMoiGuest(id) {
+    const g = guests.find((x) => x.id === id);
+    if (!g) return;
+    khachReturnState = { search: searchQuery, groupFilter, scrollY: window.scrollY || 0 };
+    selectedMoiId = id;
+    moiFilter = g.invited ? 'done' : 'todo';
+    moiDetailMode = true;
+    lastQuickEditId = null;
+    showTab('moi');
+    renderMoiDetail();
+    const detail = $('#moiDetail');
+    if (detail) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function backToKhach() {
+    moiDetailMode = false;
+    showTab('khach');
+    // Khôi phục vị trí cuộn đã lưu (bộ lọc vẫn giữ nguyên trong state).
+    const y = khachReturnState ? khachReturnState.scrollY : 0;
+    khachReturnState = null;
+    requestAnimationFrame(() => window.scrollTo(0, y || 0));
+  }
+  // Danh sách đang hiển thị ở tab Mời (đúng bộ lọc Chưa/Đã mời, xếp theo
+  // tên) — khách trước/sau đi theo thứ tự này.
+  function moiShownList() {
+    const list = guests.filter((g) => (moiFilter === 'done' ? g.invited : !g.invited));
+    return list.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+  }
+  function moiStep(dir) {
+    const list = moiShownList();
+    const i = list.findIndex((g) => g.id === selectedMoiId);
+    if (i < 0) return;
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    selectedMoiId = list[j].id;
+    lastQuickEditId = null;
+    renderMoi();
+    const detail = $('#moiDetail');
+    if (detail) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderMoiDetail() {
+    const box = $('#moiDetail');
+    if (!box) return;
+    const g = (moiDetailMode && selectedMoiId) ? guests.find((x) => x.id === selectedMoiId) : null;
+    if (!g) { box.hidden = true; lastQuickEditId = null; return; }
+    box.hidden = false;
+    const link = buildInviteLink(g, groupName(g.groupId));
+    const sentName = linkGuestName(g, groupName(g.groupId));
+    const needsNew = !!(g.orig && g.orig !== sentName);
+    $('#moiDetailName').textContent = linkDisplayName(g);
+    $('#moiDetailMeta').textContent = sideName(g.side) + ' • ' + groupName(g.groupId);
+    $('#moiDetailLink').textContent = link;
+    const toggleBtn = $('#btnMoiDetailToggle');
+    toggleBtn.textContent = g.invited ? 'Đã mời ✓' : 'Đánh dấu đã mời';
+    const newBtn = $('#btnMoiDetailNewLink');
+    newBtn.hidden = !needsNew;
+    const list = moiShownList();
+    const i = list.findIndex((x) => x.id === g.id);
+    $('#btnMoiPrev').disabled = i <= 0;
+    $('#btnMoiNext').disabled = i < 0 || i >= list.length - 1;
+    // Sửa nhanh chỉ hiện khi xưng hô đang là mặc định 'bạn' (thiếu thông
+    // tin). Chỉ nạp giá trị vào ô khi đổi khách, để không ghi đè lúc gõ.
+    const qe = $('#moiQuickEdit');
+    const showQE = (g.pronoun || 'bạn') === 'bạn';
+    qe.hidden = !showQE;
+    if (showQE) {
+      $('#mqNote').hidden = !g.invited;
+      if (lastQuickEditId !== g.id) {
+        $('#mqName').value = g.name;
+        $('#mqPronoun').value = g.pronoun || 'bạn';
+        $('#mqError').textContent = '';
+        lastQuickEditId = g.id;
+      }
+    } else if (lastQuickEditId !== null) {
+      lastQuickEditId = null;
+    }
+  }
+  // Sửa nhanh tên + xưng hô ngay trong tab Mời. orig KHÔNG đổi khi sửa
+  // tên (giữ tên trong link đã gửi — giống saveGuestForm).
+  async function saveMoiQuickEdit() {
+    const errEl = $('#mqError');
+    errEl.textContent = '';
+    const g = selectedMoiId ? guests.find((x) => x.id === selectedMoiId) : null;
+    if (!g) return;
+    const name = ($('#mqName').value || '').trim();
+    if (!name) { errEl.textContent = 'Tên khách mời là bắt buộc.'; return; }
+    const pronoun = ($('#mqPronoun').value || '').trim().toLowerCase();
+    const next = Object.assign({}, g, { name, pronoun, updatedAt: DB.nowISO() });
+    const vErr = DB.validateGuest(next);
+    if (vErr) { errEl.textContent = vErr; return; }
+    try {
+      await DB.saveGuest(next);
+      const i = guests.findIndex((x) => x.id === g.id);
+      if (i >= 0) guests[i] = next;
+      lastQuickEditId = null;
+      renderMoi();
+      renderGuestList();
+      toast('Đã lưu khách “' + name + '”.');
+    } catch (e) { errEl.textContent = e.message; }
   }
   // Tên khách trên thiệp: dùng linkGuestName (đã qua quy tắc gia đình)
   // để tên hiện đúng như tên trong link đã gửi.
@@ -1609,7 +1768,16 @@
     const saved = storedKey();
     if (saved) keySession = saved;
     updateHtml2canvasStatus();
-    $$('.tab-btn').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+    $$('.tab-btn').forEach((b) => b.addEventListener('click', () => {
+      // Bấm thanh đáy vào tab Mời thì về danh sách thường (thoát chế độ
+      // chi tiết khách); vào từ tab Khách (goToMoiGuest) thì giữ chi tiết.
+      if (b.dataset.tab === 'moi') moiDetailMode = false;
+      showTab(b.dataset.tab);
+    }));
+    // Bấm ra ngoài menu ba chấm thì đóng menu.
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.guest-menu') && !e.target.closest('[data-act="menu"]')) closeGuestMenus();
+    });
 
     // Màn Khách (vòng 60): nhớ bên đã chọn, tìm kiếm, lọc nhóm.
     try { const s = localStorage.getItem(LS.lastSide); if (s === 'trai' || s === 'gai') currentSide = s; } catch (e) {}
@@ -1621,7 +1789,6 @@
     $('#guestSearch').addEventListener('input', (e) => { searchQuery = e.target.value; renderGuestList(); });
     $('#groupFilter').addEventListener('change', (e) => { groupFilter = e.target.value; renderGuestList(); });
     $('#btnAddGuest').addEventListener('click', () => openGuestForm(null));
-    $('#btnUndoDelete').addEventListener('click', undoDelete);
     $('#btnDeleteUndo').addEventListener('click', () => { const bar = $('#deleteUndoBar'); if (bar) bar.hidden = true; undoDelete(); });
     $('#btnGuestSave').addEventListener('click', saveGuestForm);
     $('#btnGuestCancel').addEventListener('click', closeAll);
@@ -1630,13 +1797,28 @@
     $('#gfName').addEventListener('input', updateInviteWarning);
     $('#gfPronoun').addEventListener('change', updateInviteWarning);
     $('#btnAddGroup').addEventListener('click', () => openGroupForm('add'));
+    // Quản lý nhóm (vòng 67): nút mở hộp quản lý nhóm, không để khối
+    // Nhóm dưới danh sách nữa. Hộp này không cần mã khóa.
+    $('#btnManageGroups').addEventListener('click', () => { renderGroupList(); openOverlay('#groupManageModal'); });
+    $('#btnGroupManageClose').addEventListener('click', closeAll);
     $('#btnGroupSave').addEventListener('click', saveGroupForm);
-    $('#btnGroupCancel').addEventListener('click', closeAll);
+    $('#btnGroupCancel').addEventListener('click', () => closeOverlay('#groupFormModal'));
 
     // Màn Mời (vòng 61): lọc Chưa/Đã mời, xem trước thiệp, xuất PNG.
-    $$('.moi-count').forEach((b) => b.addEventListener('click', () => { moiFilter = b.dataset.moi; renderMoi(); }));
+    // Đổi bộ lọc thì thoát chế độ chi tiết khách (vòng 67).
+    $$('.moi-count').forEach((b) => b.addEventListener('click', () => { moiFilter = b.dataset.moi; moiDetailMode = false; renderMoi(); }));
     $('#btnMoiPng').addEventListener('click', exportMoiPng);
     $('#btnMoiShare').addEventListener('click', shareMoiPng);
+    // Chi tiết khách khi vào từ tab Khách (vòng 67).
+    const mqSel = $('#mqPronoun');
+    if (mqSel) mqSel.innerHTML = $('#gfPronoun').innerHTML;
+    $('#btnMoiBack').addEventListener('click', backToKhach);
+    $('#btnMoiPrev').addEventListener('click', () => moiStep(-1));
+    $('#btnMoiNext').addEventListener('click', () => moiStep(1));
+    $('#btnMoiDetailCopy').addEventListener('click', () => { if (selectedMoiId) copyInviteLink(selectedMoiId); });
+    $('#btnMoiDetailToggle').addEventListener('click', () => { if (selectedMoiId) toggleInvited(selectedMoiId).then(() => renderMoi()); });
+    $('#btnMoiDetailNewLink').addEventListener('click', () => { if (selectedMoiId) createNewLink(selectedMoiId); });
+    $('#btnMoiQuickSave').addEventListener('click', saveMoiQuickEdit);
     window.addEventListener('resize', fitMoiStage);
     window.addEventListener('orientationchange', () => setTimeout(fitMoiStage, 60));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refreshMoiPreview(); fitMoiStage(); });
