@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#477FA5">
+<title>Quản lý cưới</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<!-- Hoa baby's-breath trang trí góc thiệp (port từ thiệp tay) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="sprig" viewBox="0 0 90 90">
+    <g fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M6 84 C 26 62, 44 44, 78 14" />
+      <path d="M22 68 C 34 66, 44 60, 52 50" />
+      <path d="M38 52 C 50 52, 60 47, 67 38" />
+      <path d="M14 76 C 24 74, 32 69, 38 61" />
+    </g>
+    <g fill="currentColor">
+      <circle cx="78" cy="14" r="3.4"/><circle cx="70" cy="20" r="2.4"/><circle cx="83" cy="23" r="2.2"/>
+      <circle cx="52" cy="50" r="2.8"/><circle cx="46" cy="43" r="2"/><circle cx="58" cy="42" r="1.9"/>
+      <circle cx="67" cy="38" r="2.6"/><circle cx="61" cy="31" r="1.9"/>
+      <circle cx="38" cy="61" r="2.5"/><circle cx="32" cy="55" r="1.8"/>
+      <circle cx="24" cy="70" r="2.1"/><circle cx="86" cy="33" r="1.7"/><circle cx="44" cy="56" r="1.6"/>
+    </g>
+  </symbol>
+</svg>
+
+<div id="updateBanner" class="banner" hidden>
+  <span>Có bản mới, bấm để tải lại</span>
+  <button type="button" id="btnUpdateBanner">Tải lại</button>
+  <button type="button" id="btnUpdateLater" class="link-btn">Để sau</button>
+</div>
+
+<header class="app-header">
+  <h1>Quản lý cưới</h1>
+  <p class="muted">Một danh sách khách duy nhất — từ khách tạo thiệp, link mời, rồi ghi tiền mừng.</p>
+</header>
+
+<nav class="tabs" aria-label="Các màn chính">
+  <button type="button" class="tab-btn active" data-tab="khach">Khách</button>
+  <button type="button" class="tab-btn" data-tab="moi">Mời</button>
+  <button type="button" class="tab-btn" data-tab="tien">Tiền</button>
+  <button type="button" class="tab-btn" data-tab="caidat">Cài đặt</button>
+</nav>
+
+<main>
+  <section id="tab-khach" class="tab-panel active">
+    <div class="side-tabs" role="tablist" aria-label="Bên gia đình">
+      <button type="button" class="side-btn active" data-side="trai">Nhà trai</button>
+      <button type="button" class="side-btn" data-side="gai">Nhà gái</button>
+    </div>
+    <div class="khach-tools">
+      <input type="search" id="guestSearch" placeholder="Tìm tên khách..." autocomplete="off" aria-label="Tìm tên khách">
+      <select id="groupFilter" aria-label="Lọc theo nhóm"><option value="">Tất cả nhóm</option></select>
+    </div>
+    <div class="btn-row">
+      <button type="button" id="btnAddGuest" class="btn-primary">+ Thêm khách</button>
+      <button type="button" id="btnUndoDelete" class="btn-secondary" hidden>Hoàn tác lần xóa gần nhất</button>
+    </div>
+    <div id="deleteUndoBar" class="undo-bar" hidden><span id="deleteUndoText"></span><button type="button" id="btnDeleteUndo" class="btn-secondary">Hoàn tác</button></div>
+    <p class="muted small">Chỉ hoàn tác được 1 khách vừa xóa gần nhất.</p>
+    <p id="guestCount" class="muted">0 khách • 0 nhóm</p>
+    <div id="guestList"></div>
+    <section class="card" id="groupManage">
+      <h3>Nhóm</h3>
+      <div id="groupList"></div>
+      <div class="btn-row"><button type="button" id="btnAddGroup" class="btn-secondary">+ Thêm nhóm</button></div>
+    </section>
+  </section>
+
+  <section id="tab-moi" class="tab-panel">
+    <div class="moi-counts" role="group" aria-label="Lọc theo trạng thái mời">
+      <button type="button" class="moi-count active" data-moi="todo">Chưa mời (<span id="moiCountTodo">0</span>)</button>
+      <button type="button" class="moi-count" data-moi="done">Đã mời (<span id="moiCountDone">0</span>)</button>
+    </div>
+    <div id="moiList"></div>
+
+    <section class="card" id="moiPreviewCard">
+      <h3>Xem trước thiệp</h3>
+      <p id="moiPreviewLabel" class="preview-label">Xem trước thiệp — khổ ngang</p>
+      <p class="muted small" id="moiSelectedName">Chưa chọn khách nào — bấm vào tên khách ở trên để xem thiệp.</p>
+      <div class="moi-stage" id="moiStage">
+        <div id="moiCapture">
+          <!-- MẶT 1: MỜI TIỆC (port từ thiệp tay; nội dung cặp đôi/ngày/giờ/địa điểm giữ nguyên, chưa làm sửa được) -->
+          <article class="moi-panel" id="moiPanelParty" aria-label="Mặt mời tiệc">
+            <svg class="moi-sprig tl" width="72" height="72"><use href="#sprig"/></svg>
+            <svg class="moi-sprig br" width="72" height="72"><use href="#sprig"/></svg>
+            <p class="moi-kicker">TRÂN TRỌNG KÍNH MỜI</p>
+            <div class="moi-guest-line"><span class="moi-guest-name empty" id="moiGuestDisplay">…………………………</span></div>
+            <p class="moi-body-serif">Tới dự bữa tiệc thân mật<br>chung vui cùng gia đình chúng tôi</p>
+            <p class="moi-couple">Dương Hải Đăng<span class="moi-amp">&amp;</span>Nguyễn Ánh Tuyết</p>
+            <p class="moi-org">ĐƯỢC TỔ CHỨC</p>
+            <div class="moi-when">
+              <div><span class="moi-lab">VÀO LÚC</span><span class="moi-big">15:00</span></div>
+              <div><span class="moi-dow">THỨ BẢY</span><span class="moi-big">28.11.2026</span></div>
+            </div>
+            <p class="moi-lunar">Tức ngày 20 tháng 10 năm Bính Ngọ</p>
+            <p class="moi-venue">Tại: <b>Nhà Văn Hóa Thôn Đình</b><br><b>Xã Tam Hồng - Tỉnh Phú Thọ</b></p>
+            <p class="moi-closing">Rất hân hạnh được đón tiếp!</p>
+            <div class="moi-families">
+              <div class="moi-fam">
+                <div class="moi-side">Nhà Trai</div>
+                <div class="moi-names">Dương Quang Sứ<br>Nguyễn Thị Tuyền</div>
+                <div class="moi-role">Chú rể: <b>Hải Đăng</b></div>
+              </div>
+              <div class="moi-fam">
+                <div class="moi-side">Nhà Gái</div>
+                <div class="moi-names">Nguyễn Hữu Thông<br>Nguyễn Thị Thanh Huyền</div>
+                <div class="moi-role">Cô dâu: <b>Ánh Tuyết</b></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- MẶT 2: LỄ THÀNH HÔN -->
+          <article class="moi-panel" id="moiPanelCeremony" aria-label="Mặt lễ thành hôn">
+            <svg class="moi-sprig tr" width="72" height="72"><use href="#sprig"/></svg>
+            <svg class="moi-sprig bl" width="72" height="72"><use href="#sprig"/></svg>
+            <div class="moi-monogram" aria-hidden="true">
+              <svg viewBox="0 0 120 120" fill="none" stroke="#7d9b6a" stroke-width="1.5">
+                <path d="M60 6 C 30 10, 10 32, 10 60 C 10 90, 32 110, 58 114" stroke-dasharray="3 4"/>
+                <path d="M60 6 C 90 10, 110 32, 110 60 C 110 90, 88 110, 62 114" stroke-dasharray="3 4"/>
+                <circle cx="18" cy="34" r="2.4" fill="#7d9b6a" stroke="none"/><circle cx="102" cy="34" r="2.4" fill="#7d9b6a" stroke="none"/>
+                <circle cx="14" cy="66" r="2" fill="#7d9b6a" stroke="none"/><circle cx="106" cy="66" r="2" fill="#7d9b6a" stroke="none"/>
+                <circle cx="34" cy="102" r="2.2" fill="#7d9b6a" stroke="none"/><circle cx="86" cy="102" r="2.2" fill="#7d9b6a" stroke="none"/>
+              </svg>
+              <span class="moi-mono-txt">ĐT</span>
+            </div>
+            <p class="moi-ceremony">Lễ Thành Hôn</p>
+            <p class="moi-org">ĐƯỢC TỔ CHỨC</p>
+            <div class="moi-when">
+              <div><span class="moi-lab">VÀO LÚC</span><span class="moi-big">9:00</span></div>
+              <div><span class="moi-dow">CHỦ NHẬT</span><span class="moi-big">29.11.2026</span></div>
+            </div>
+            <p class="moi-lunar">Tức ngày 21 tháng 10 năm Bính Ngọ</p>
+            <p class="moi-venue">Tại: <b>Nhà Văn Hóa Thôn Đình</b><br><b>Xã Tam Hồng - Tỉnh Phú Thọ</b></p>
+            <p class="moi-closing">Sự hiện diện của Quý khách là<br>niềm vinh hạnh cho gia đình chúng tôi!</p>
+          </article>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnMoiPng" class="btn-primary"><span id="btnMoiPngTxt">Tải ảnh thiệp (PNG)</span></button>
+        <button type="button" id="btnMoiShare" class="btn-secondary">Chia sẻ ảnh</button>
+      </div>
+      <p id="moiPngMsg" class="check-line"></p>
+      <input type="text" id="moiCopyFallback" readonly hidden aria-label="Link mời để sao chép tay">
+      <p id="moiCopyFallbackMsg" class="muted small" hidden>Trình duyệt chặn sao chép tự động — chạm giữ vào link rồi chọn Sao chép.</p>
+      <div id="moiSavedBox" hidden>
+        <img id="moiSavedImg" alt="Ảnh thiệp đã tạo">
+        <p id="moiSavedText" class="muted"></p>
+      </div>
+    </section>
+  </section>
+
+  <section id="tab-tien" class="tab-panel">
+    <p class="muted">Chưa có — sẽ làm ở vòng sau.</p>
+  </section>
+
+  <section id="tab-caidat" class="tab-panel">
+    <!-- Màn nhập mã: hiện khi chưa có mã trong phiên -->
+    <div id="keyGate">
+      <h2>Nhập mã khóa quản lý</h2>
+      <p class="muted">Mã này mở màn Cài đặt và cho phép đọc/ghi danh sách trên Sheet. Chế độ chỉ-máy (không có Sheet) không cần mã.</p>
+      <label class="field-label" for="keyInput">Mã khóa quản lý</label>
+      <input type="password" id="keyInput" autocomplete="off" placeholder="Nhập mã (tối thiểu 12 ký tự)">
+      <label class="check-row"><input type="checkbox" id="keyRemember"> Nhớ mã trên máy này</label>
+      <p class="muted small">Mã chỉ lưu trên máy này khi anh tick "Nhớ mã". Không tick thì mã chỉ giữ trong phiên này, đóng app là mất. Máy dùng chung nhiều người thì KHÔNG tick "Nhớ mã". Mã không nằm trong code, sao lưu hay file xuất.</p>
+      <button type="button" id="btnEnterKey" class="btn-primary">Vào Cài đặt</button>
+      <button type="button" id="btnForgetKey" class="btn-secondary">Quên mã trên máy này</button>
+      <p class="muted small">Chỉ xóa mã trên máy này. Mã đã lộ vẫn dùng được — muốn thu hồi thì xoay MANAGER_KEYS trong Script Properties.</p>
+    </div>
+
+    <!-- Nội dung Cài đặt: chỉ hiện khi đã nhập mã -->
+    <div id="settingsContent" hidden>
+      <h2>Cài đặt</h2>
+
+      <section class="card">
+        <h3>Mã khóa quản lý</h3>
+        <p>Đã nhập mã trong phiên này.</p>
+        <p class="muted small">Mã lưu ở đâu: chỉ lưu trên máy này khi anh đã tick "Nhớ mã" (LocalStorage); không tick thì mã chỉ giữ trong phiên, đóng app là mất. Máy dùng chung nhiều người thì KHÔNG tick "Nhớ mã". Mã không nằm trong code, sao lưu hay file xuất.</p>
+        <button type="button" id="btnForgetKey2" class="btn-secondary">Quên mã trên máy này</button>
+        <p class="muted small">Chỉ xóa mã trên máy này. Mã đã lộ vẫn dùng được — muốn thu hồi thì xoay MANAGER_KEYS trong Script Properties.</p>
+        <p class="muted small">Mã này chỉ khóa màn hình Cài đặt và giữ danh sách trên Sheet. Mã không mã hóa hay bảo vệ dữ liệu trên máy này — ai cầm được máy đã mở khóa vẫn đọc được dữ liệu.</p>
+        <p class="muted small">Giai đoạn này chưa có mã đọc-riêng: máy nào có mã cũng ghi được lên Sheet. Chưa đưa mã cho người khác nếu anh không muốn họ ghi vào Sheet.</p>
+      </section>
+
+      <section class="card">
+        <h3>Sao lưu JSON</h3>
+        <p class="muted small">Sao lưu gồm nhóm, khách, trạng thái tự thêm, sổ mình đi mừng, Thu chi và Phong bì ngoài danh sách. Không bao giờ chứa mã khóa.</p>
+        <button type="button" id="btnExport" class="btn-primary">Xuất sao lưu (JSON)</button>
+        <button type="button" id="btnImport" class="btn-secondary">Nhập sao lưu (JSON)</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <p id="undoInfo" class="muted small">Chưa có bản chụp nào trước lần nhập.</p>
+        <p class="muted small">Chỉ giữ bản hoàn tác của lần nhập gần nhất.</p>
+        <button type="button" id="btnUndoReplace" class="btn-secondary" hidden>Hoàn tác lần nhập gần nhất</button>
+        <button type="button" id="btnClearUndo" class="btn-secondary" hidden>Xóa bản chụp</button>
+      </section>
+
+      <section class="card">
+        <h3>Đồng bộ Sheet</h3>
+        <p class="muted small">So sánh danh sách trên máy với danh sách trên Sheet rồi ghi từng dòng có duyệt. Tiền mừng không lên Sheet và không hiện ở màn này. Mọi thao tác đọc/ghi danh sách đều cần mã khóa quản lý.</p>
+        <button type="button" id="btnSyncCompare" class="btn-primary">So sánh với Sheet</button>
+        <p id="syncStatus" class="muted small" hidden></p>
+        <div id="syncRetryRow" hidden><button type="button" id="btnSyncRetry" class="btn-secondary">Thử lại</button></div>
+        <div id="syncResults" hidden>
+          <p id="syncSummary"></p>
+          <div id="syncDiff"></div>
+          <div id="syncOnlyLocal"></div>
+          <div id="syncOnlySheet"></div>
+          <div id="syncMaybe"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Phiên bản</h3>
+        <p id="appVersion">Phiên bản v1</p>
+        <p id="html2canvasStatus" class="muted">Đang kiểm tra công cụ xuất ảnh…</p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <p class="muted small">Bản thử vòng 59 — chưa đẩy live</p>
+</footer>
+
+<!-- Hộp thêm/sửa khách -->
+<div id="guestFormModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="guestFormTitle">Thêm khách</h2>
+      <button type="button" id="btnGuestCancel" class="btn-secondary">Đóng ✕</button>
+    </div>
+    <label class="field-label" for="gfName">Tên khách *</label>
+    <input type="text" id="gfName" autocomplete="off" placeholder="Ví dụ: Văn Mẫu" maxlength="100">
+    <label class="field-label" for="gfPronoun">Xưng hô</label>
+    <select id="gfPronoun">
+      <option value="anh">Anh</option>
+      <option value="chị">Chị</option>
+      <option value="anh chị">Anh chị</option>
+      <option value="ông">Ông</option>
+      <option value="bà">Bà</option>
+      <option value="bác">Bác</option>
+      <option value="cô">Cô</option>
+      <option value="chú">Chú</option>
+      <option value="thầy">Thầy</option>
+      <option value="bạn" selected>Bạn</option>
+      <option value="em">Em</option>
+      <option value="gia đình anh chị">Gia đình anh chị</option>
+      <option value="gia đình">Gia đình</option>
+      <option value="quý khách">Quý khách</option>
+      <option value="">(không ghi)</option>
+    </select>
+    <label class="field-label" for="gfSide">Bên</label>
+    <select id="gfSide">
+      <option value="trai">Nhà trai</option>
+      <option value="gai">Nhà gái</option>
+    </select>
+    <label class="field-label" for="gfGroup">Nhóm</label>
+    <select id="gfGroup"></select>
+    <input type="text" id="gfNewGroup" autocomplete="off" placeholder="Tên nhóm mới" maxlength="50" hidden>
+    <label class="field-label" for="gfPeopleCount">Số người (tùy chọn)</label>
+    <input type="number" id="gfPeopleCount" min="1" max="99" placeholder="Ví dụ: 2">
+    <label class="field-label" for="gfNote">Ghi chú (tùy chọn)</label>
+    <input type="text" id="gfNote" autocomplete="off" placeholder="Ghi chú" maxlength="200">
+    <label class="check-row"><input type="checkbox" id="gfInvited"> Đã mời</label>
+    <div id="gfInviteWarning" class="report" hidden>
+      <p><b>Khách này đã nhận link mời.</b> Link cũ vẫn mở được và vẫn hiện tên cũ.</p>
+      <p>Tên trong link đã gửi: <b id="gfOrigName"></b></p>
+      <p>Muốn hiện tên mới thì tạo link mới và gửi lại (xem nút Tạo link mới ở màn Mời).</p>
+    </div>
+    <p id="gfError" class="error-text"></p>
+    <div class="btn-row">
+      <button type="button" id="btnGuestSave" class="btn-primary">Lưu khách</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp thêm/đổi tên nhóm -->
+<div id="groupFormModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="groupFormTitle">Thêm nhóm</h2>
+      <button type="button" id="btnGroupCancel" class="btn-secondary">Đóng ✕</button>
+    </div>
+    <label class="field-label" for="grName">Tên nhóm</label>
+    <input type="text" id="grName" autocomplete="off" placeholder="Ví dụ: Bạn bè" maxlength="50">
+    <p id="grError" class="error-text"></p>
+    <div class="btn-row">
+      <button type="button" id="btnGroupSave" class="btn-primary">Lưu nhóm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp nhập sao lưu -->
+<div id="importModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Nhập sao lưu</h2>
+      <button type="button" id="btnImportCancel" class="btn-secondary">Đóng ✕</button>
+    </div>
+    <div id="importSummary"></div>
+    <p id="importReplaceNote" class="muted small" hidden></p>
+    <div class="btn-row">
+      <button type="button" id="btnImportMerge" class="btn-primary">Gộp</button>
+      <button type="button" id="btnImportReplace" class="btn-secondary">Thay thế</button>
+      <button type="button" id="btnImportReplaceConfirm" class="btn-primary" hidden>Thay thế ngay</button>
+    </div>
+    <div id="importReportModal" class="report" hidden></div>
+    <button type="button" id="btnImportReportClose" class="btn-secondary" hidden>Đóng</button>
+  </div>
+</div>
+
+<!-- Hộp xác nhận trong trang -->
+<div id="confirmModal" class="overlay">
+  <div class="sheet">
+    <h2 id="confirmTitle">Xác nhận</h2>
+    <p id="confirmBody"></p>
+    <div class="btn-row">
+      <button type="button" id="btnConfirmOk" class="btn-primary">Đồng ý</button>
+      <button type="button" id="btnConfirmCancel" class="btn-secondary">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="vendor/html2canvas.min.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
