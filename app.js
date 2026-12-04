@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v3';
+  const APP_VERSION = 'v4';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---
@@ -1526,7 +1526,7 @@
           if (b.dataset.act === 'select') selectMoiGuest(id);
           else if (b.dataset.act === 'copy') copyInviteLink(id);
           else if (b.dataset.act === 'toggle') toggleInvited(id).then(() => renderMoi());
-          else if (b.dataset.act === 'preview') selectMoiGuest(id);
+          else if (b.dataset.act === 'preview') openInvitePreview(id);
           else if (b.dataset.act === 'editcard') openCardNameEditor(id);
           else if (b.dataset.act === 'newlink') createNewLink(id);
         });
@@ -1540,6 +1540,22 @@
     renderMoi();
     const stage = $('#moiStage');
     if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  // 'Xem trước thiệp' mở thiệp ONLINE (trang DT-v2) ở tab mới, không phải
+  // khung xem trước thiệp tay trong app. Tên trong link lấy theo tên trên
+  // thiệp (cardName) nếu có, không thì tên khách đã lưu (buildInviteLink).
+  // Khung xem trước trong app vẫn xem được bằng cách bấm tên khách.
+  // window.open gọi NGAY trong handler bấm (đồng bộ, không await hay
+  // setTimeout ở giữa) để Safari trên iOS không chặn popup.
+  // Khách chưa có tên thì không có link hợp lệ: báo rõ bằng toast, không mở tab.
+  function openInvitePreview(id) {
+    const g = guests.find((x) => x.id === id);
+    if (!g) return;
+    if (!String(cardBaseName(g) || '').trim()) {
+      toast('Khách này chưa có tên nên không mở được thiệp.');
+      return;
+    }
+    window.open(buildInviteLink(g, groupName(g.groupId)), '_blank');
   }
   // ---------- Từ Khách sang Mời (vòng 67) ----------
   // Bấm thẻ khách ở tab Khách → sang tab Mời, chọn sẵn đúng khách đó,
