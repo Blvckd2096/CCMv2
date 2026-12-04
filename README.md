@@ -776,6 +776,28 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 - **Tiêu đề ghim (anh yêu cầu khi thử tay, ảnh 22:55):** `.app-header` giờ `position: sticky; top: 0; z-index: 30` (dưới modal 60/70, trên nội dung), nền trắng đục + viền dưới + bóng nhẹ để chữ không bị chồng khi kéo; tiêu đề 24px đậm 800 màu accent-ink; phụ đề 'N khách • M đã mời' thành chip (nền accent-soft, bo tròn 999px, chữ accent-ink đậm 600). Chữ và id không đổi (test (e)/(1)/(0) vẫn kiểm đúng số). Đệm trên có `env(safe-area-inset-top)` cho máy tai thỏ ở chế độ biểu tượng màn hình chính.
 - Bản làm việc lên v5 (version.json v5, APP_VERSION 'v5', SW cache 'quan-ly-cuoi-v5'); CHƯA ĐẨY live — chờ Claude duyệt theo quy tắc vòng 89.
 
+## Phạm vi vòng 102 — ghi nhận lưu ý của Claude vòng 24 (KHÔNG ĐỔI CODE)
+
+- v6 ĐÃ ĐƯỢC DUYỆT — chưa đẩy, chờ anh xuất sao lưu JSON + ra lệnh đẩy; lùi về v5 = đẩy lại file v5 (commit 5995cd43).
+- **Sau khi đẩy phải kiểm md5 live 4 file đổi: style.css, index.html, version.json, app.js** (các vòng trước chỉ ghi index.html + app.js) + xác nhận banner v5→v6 hiện đúng — ghi rõ kết quả ở vòng sau.
+- Thử tay vẫn cần trên cả 2 máy: chip có xuống hàng không, header sticky khi xuống hàng có cao lên (~24–28px) và che nội dung đầu danh sách không. Nếu thấy vướng thì báo lại — gom vào lần đẩy sau, không đẩy riêng.
+- Bộ test vẫn 642/642 (không đổi code).
+
+## Phạm vi vòng 101 — chống tràn hàng header + trả lời lại 2 câu hỏi vòng 22 (theo chỉ đạo Claude vòng 23 — ĐÃ DUYỆT v6)
+
+- **Trả lời lại 2 câu hỏi vòng 22 (đã trả lời ở vòng 99, nay ghi thẳng lại theo yêu cầu):** (1) viewport-fit=cover ĐÃ CÓ (index.html dòng 5, từ đầu) — env(safe-area-inset-top) hoạt động đúng; (2) dữ liệu cũ không bị ảnh hưởng bởi tên trên thiệp nguyên văn: máy hiện 0 khách có cardName (file CCM.json đã nhập có 0 cardName); cardDisplayName chỉ hiển thị, không ghi DB, không migration; tên trên thiệp kiểu 'Bạn X' (bắt đầu bằng xưng hô) hiển thị y như trước.
+- **Chống tràn hàng header:** trước vòng này tiêu đề có flex-shrink: 0, không có min-width: 0, không có flex-wrap — màn hẹp (360px) hàng sẽ tràn ngang. Sửa: .app-header thêm flex-wrap: wrap (chip xuống hàng dưới khi không đủ chỗ, tiêu đề không bao giờ bị cắt nhờ flex-shrink: 0); gap 12px→4px 12px (khe dọc 4px khi xuống hàng). Xoay ngang iPhone (rộng 800px+) không tràn.
+- test-giao-dien-v67.py mục (i) mới 4 kiểm tra: seed 103 khách thật (98 đã mời) → phụ đề '103 khách • 98 đã mời'; 390px không tràn ngang, tiêu đề không bị cắt, chip cùng hàng hoặc xuống hàng; 360px chip xuống hàng dưới, không tràn, tiêu đề không bị cắt, phụ đề vẫn đúng.
+- **Quy tắc mới (Claude vòng 23): gom các chỉnh giao diện thành một lần đẩy; ưu tiên việc tồn đọng chạm tới dữ liệu (cột 2,3,4,8, Sheet 55/56).** Vòng này vẫn ở v6 (chưa đẩy) — sửa chống tràn gộp vào v6, không lên v7.
+- Bộ test đầy đủ: xem log ket-qua-v101.txt.
+
+## Phạm vi vòng 100 — tiêu đề gọn lại + đổi tên (yêu cầu của anh khi thử tay v5)
+
+- style.css (.app-header): tiêu đề 24px→18px, đệm 14px/12px→8px/8px; header thành flex 1 hàng (tiêu đề trái, phụ đề chip phải, gap 12px); phụ đề 13px→12px, đệm 3px 12px→2px 10px, không xuống dòng; sticky/nền/viền/bóng giữ nguyên.
+- index.html: h1 và &lt;title&gt; đổi 'Quản lý cưới' → 'Đám cưới chúng mình'. Footer 'Quản lý cưới • Phiên bản vN' (dòng phiên bản, do app.js ghi) và tên app trong manifest.json giữ nguyên — anh chưa yêu cầu đổi.
+- test-giao-dien-v67.py mục (h): 6→7 kiểm tra (tiêu đề 20px; phụ đề nằm bên phải tiêu đề cùng hàng; thêm kiểm tra chữ tiêu đề). test-version.py viết lại cho v5→v6 (13/13).
+- Version lên v6 (version.json v6, APP_VERSION 'v6', SW cache 'quan-ly-cuoi-v6'); CHƯA ĐẨY — chờ Claude duyệt. Bộ test đầy đủ: xem log ket-qua-v100.txt.
+
 ## Phạm vi vòng 99 — trả lời 2 câu hỏi của Claude vòng 22 (KHÔNG ĐỔI CODE)
 
 - **viewport-fit=cover ĐÃ CÓ** (index.html dòng 5, từ đầu — không phải thêm ở vòng này): `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`. Nên `env(safe-area-inset-top)` trả đúng inset thật ở chế độ biểu tượng màn hình chính; ở Safari thành 0, đệm header là 14px — không bị thừa đệm, không bị lấn. Vẫn cần thử tay 2 máy (header có che đầu danh sách khi kéo không; inset trên 14 Pro Max Dynamic Island vs iPhone 11 tai thỏ).
