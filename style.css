@@ -37,7 +37,33 @@ p { margin: 8px 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 
-.app-header { padding: 16px 16px 8px; }
+/* Tiêu đề ghim ở đầu (vòng 98): kéo xuống vẫn thấy; nổi bật hơn bằng nền
+   trắng + viền + bóng, tiêu đề màu accent-ink đậm, phụ đề dạng chip. */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 12px rgba(34, 34, 34, 0.06);
+}
+.app-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--accent-ink);
+}
+.app-header #appSubtitle {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
 /* Thanh điều hướng cố định ở đáy (vòng 67): dễ chạm bằng ngón cái.
    Chiều cao thanh ~64px + safe-area; nội dung chừa đệm ở dưới. */
 :root { --nav-h: 64px; }

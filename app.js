@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v4';
+  const APP_VERSION = 'v5';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---
@@ -130,7 +130,15 @@
     const t = String((g && g.cardName) || '').trim();
     return t || String((g && g.name) || '');
   }
-  function cardDisplayName(g) { return displayNameFor(cardBaseName(g), g.pronoun); }
+  // Tên trên thiệp: nếu đã đặt tên riêng thì dùng NGUYÊN VĂN (không thêm
+  // xưng hô) — tên trên thiệp là tên hiển thị đúng như anh đã gõ ('C Huyền'
+  // thì thiệp ghi 'C Huyền', không thành 'Bạn C Huyền'). Chưa đặt thì dùng
+  // tên khách đã lưu + xưng hô như trước.
+  function cardDisplayName(g) {
+    const t = String((g && g.cardName) || '').trim();
+    if (t) return t;
+    return displayNameFor(cardBaseName(g), g.pronoun);
+  }
   // Cặp vợ chồng "Anh X - Chị Y" / "Chị X - Anh Y" thuộc nhóm "Gia đình"
   // thì tên khách đầy đủ là "Gia đình anh X chị Y" (xưng hô viết thường,
   // bỏ dấu gạch nối). Không phải cặp Anh/Chị khác nhau thì trả về ''.
@@ -1774,8 +1782,11 @@
     const g = guests.find((x) => x.id === editingCardGuestId);
     if (!g) { closeAll(); return; }
     const v = String($('#cardNameInput').value || '').trim().replace(/\s+/g, ' ');
+    // Tên trên thiệp bằng đúng tên đã lưu vẫn là tên riêng có ý nghĩa: nó
+    // bỏ tiền tố xưng hô ('C Huyền' thì thiệp ghi 'C Huyền', không thành
+    // 'Bạn C Huyền') — nên giữ lại, chỉ xóa khi để trống.
     const next = Object.assign({}, g, {
-      cardName: (!v || v === String(g.name || '').trim()) ? '' : v.slice(0, 100),
+      cardName: v ? v.slice(0, 100) : '',
       updatedAt: DB.nowISO(),
     });
     try {
