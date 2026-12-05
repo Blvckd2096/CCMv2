@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DB = window.QLCDB;
-  const APP_VERSION = 'v7';
+  const APP_VERSION = 'v8';
   const BACKUP_VERSION = 2;
 
   // --- Khóa LocalStorage (tiền tố qlc_) ---
@@ -72,12 +72,12 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-  function toast(msg) {
+  function toast(msg, sticky) {
     const t = $('#toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    if (!sticky) t._timer = setTimeout(() => t.classList.remove('show'), 2600);
   }
   function openOverlay(id) { $(id).classList.add('open'); }
   function closeOverlay(id) { $(id).classList.remove('open'); }
@@ -701,13 +701,21 @@
   // tự gửi lại — kể cả 'locked' (máy chủ tạm khóa sau 10 lần sai mã
   // trong 15 phút, vòng 73). Trả về JSON đã parse, hoặc
   // {ok:false, error:'network'} khi cả 2 lần đều không gọi được.
+  // Hết giờ mỗi lần thử: 30 giây (Apps Script lúc khởi động lạnh có thể
+  // mất vài giây). Hết giờ thì hủy fetch, thử lại 1 lần rồi trả 'network'
+  // — POST không bao giờ treo mãi: mọi nhánh sau await (thành công, lỗi
+  // server, lỗi mạng, hết giờ) đều thay toast dính bằng toast thường và
+  // trả lại syncBusy. Mỗi lần thử dùng AbortController riêng (không dùng
+  // chung signal, vì signal đã abort thì lần thử lại sẽ hủy ngay).
   async function sheetPost(action, body) {
     const payload = Object.assign({ action: action }, body || {});
     payload.key = (body && body.key) || sheetKey();
     const opts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) };
     for (let attempt = 0; attempt < 2; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30000);
       try {
-        const r = await fetch(SHEET_API_URL, opts);
+        const r = await fetch(SHEET_API_URL, Object.assign({}, opts, { signal: ctrl.signal }));
         const data = await r.json();
         if (data && data.error === 'key') {
           // Sai mã: xóa mã ĐÃ LƯU trên máy. keySession giữ nguyên để
@@ -719,6 +727,8 @@
         return data;
       } catch (e) {
         if (attempt === 0) await new Promise((res) => setTimeout(res, 900));
+      } finally {
+        clearTimeout(timer);
       }
     }
     return { ok: false, error: 'network' };
@@ -785,7 +795,7 @@
     (sheetRows || []).forEach((r) => { if (r && r.id) byId[String(r.id)] = r; });
     const matched = [];
     const diff = [];
-    const onlyLocal = [];
+    let onlyLocal = [];
     const onlySheet = [];
     const seenSheet = {};
     guests.forEach((g) => {
@@ -809,6 +819,12 @@
         }
       });
     });
+    // Mới nhất trước (vòng 109): khách vừa thêm (chưa lên Sheet) phải ở
+    // đầu mục 'Chỉ có trên máy' và mục 'Khác nhau', không ở cuối danh sách.
+    onlyLocal = sortGuestsNewest(onlyLocal);
+    diff.sort((a, b) =>
+      String(b.local.createdAt || '').localeCompare(String(a.local.createdAt || '')) ||
+      String(a.local.name).localeCompare(String(b.local.name), 'vi'));
     return { matched, diff, onlyLocal, onlySheet, maybe };
   }
   function syncFieldLabel(f) {
@@ -1019,6 +1035,7 @@
     const row = localToSheetRow(g);
     syncBusy = true;
     setSyncStatus('Đang thêm lên Sheet…', false);
+    toast('Đang thêm lên Sheet…', true);
     const data = await sheetPost('addGuests', { guests: [row] });
     syncBusy = false;
     if (!data || data.ok !== true) {
@@ -2508,6 +2525,7 @@
 
     // Hiển thị trạng thái
     $('#appVersion').textContent = 'Phiên bản ' + APP_VERSION;
+    $('#appVersionFooter').textContent = 'Quản lý cưới • Phiên bản ' + APP_VERSION;
     load().then(() => {
       checkAppUpdate();
       requestSWUpdate();

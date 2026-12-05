@@ -6,6 +6,10 @@ mới. Chưa đẩy live. Repo CCMv2 đã tạo 04/12
 link live dự kiến <https://blvckd2096.github.io/CCMv2/> (CHƯA kiểm
 chứng). Chỉ chạy bằng server cục bộ để test.
 
+## Lỗi còn mở
+
+- **Khách Nhà gái không hiện ở màn So sánh (anh báo 05/12 ~09:31, CHƯA tái hiện, KHÔNG chặn v8):** anh để khách test18hh ở Nhà gái → vào Cài đặt → 'So sánh với Sheet' → khách không hiện; chuyển khách về Nhà trai → so sánh → hiện bình thường. Đã rà code: compareSheetRows + renderSync + runSyncCompare không dùng currentSide ở đâu; test tái hiện test-dong-bo-nha-gai.py (10/10, vòng 112) chứng minh khách Nhà gái HIỆN ở mục 'Khác nhau' đúng như Nhà trai. Anh thử lại lúc 09:43 thì khách ĐÃ hiện ở Nhà gái — tạm bỏ qua. Nếu tái hiện: chụp màn So sánh lúc lỗi + cho biết lúc bấm 'So sánh với Sheet' có hiện toast 'Đã tải xong danh sách trên Sheet.' không (để phân biệt màn hình cũ/syncBusy kẹt với lỗi hiển thị thật).
+
 ## Phạm vi vòng 59
 
 - Khung app 4 tab (Khách / Mời / Tiền / Cài đặt). Màn Khách chỉ đọc; Mời và
@@ -775,6 +779,84 @@ VM, không phải bằng chứng endpoint hỏng hay cổng khóa hỏng.*
 - **Không đổi:** khách chưa đặt tên trên thiệp vẫn hiện 'Bạn X' (xưng hô + tên đã lưu) — đó là cách xưng hô đã chốt từ thiệp cũ; muốn bỏ 'Bạn' cho mọi khách thì là đổi thiết kế riêng, chưa làm. Quy tắc cặp vợ chồng nhóm 'Gia đình' ('Anh X - Chị Y' → 'Gia đình anh X chị Y') vẫn áp dụng cho tên trên thiệp như trước.
 - **Tiêu đề ghim (anh yêu cầu khi thử tay, ảnh 22:55):** `.app-header` giờ `position: sticky; top: 0; z-index: 30` (dưới modal 60/70, trên nội dung), nền trắng đục + viền dưới + bóng nhẹ để chữ không bị chồng khi kéo; tiêu đề 24px đậm 800 màu accent-ink; phụ đề 'N khách • M đã mời' thành chip (nền accent-soft, bo tròn 999px, chữ accent-ink đậm 600). Chữ và id không đổi (test (e)/(1)/(0) vẫn kiểm đúng số). Đệm trên có `env(safe-area-inset-top)` cho máy tai thỏ ở chế độ biểu tượng màn hình chính.
 - Bản làm việc lên v5 (version.json v5, APP_VERSION 'v5', SW cache 'quan-ly-cuoi-v5'); CHƯA ĐẨY live — chờ Claude duyệt theo quy tắc vòng 89.
+
+## Phạm vi vòng 115 — giải thích +42 test + liệt kê file v8 kèm md5 + ghi lỗi 'gái' còn mở (theo chỉ đạo Claude vòng 29 — CẦN SỬA)
+
+- **Giải thích tăng test 656 → 698 (+42, +2 file):** 656 (vòng 109, 31 file) → 680 (vòng 110, +24: test-dong-bo-trang-thai-ghi.py 23→44, thêm mục (d) 21 kiểm tra 3 nhánh lỗi; test-dong-bo-moi-nhat.py 4→7, thêm mục (b) 3 kiểm tra khách thiếu createdAt) → 690 (vòng 112, +10: file mới test-dong-bo-nha-gai.py 10/10, điều tra lỗi gái) → 698 (vòng 113, +8: file mới test-dong-bo-sao-chep-ghi.py 8/8, điều tra luồng sao chép→ghi). Chỉ vòng 110 đổi code app (sheetPost timeout 30s); vòng 112/113 chỉ thêm test điều tra, không đổi code.
+- **File đổi của v8 so với v7 (md5 bản làm việc):** index.html f49610f14c3043827ef3f9874d69ccba (thêm id appVersionFooter); app.js c91c8da7906c499a8d4aba3763a8e5ef (xếp mới nhất ở So sánh + toast dính + chân trang động + timeout 30s + APP_VERSION v8); style.css a1975fa22bab9e0968b3c18bda51c79e (tiêu đề 20px); version.json 69ca59100b9c455887bc5fc285994389 (v8); service-worker.js ee385fb1495d0f46461925fe97e8f7e4 (cache quan-ly-cuoi-v8). Tài liệu đổi theo (cùng 12 file đẩy, md5 lấy lúc đẩy vì README đổi theo từng vòng): README.md, HUONG-DAN.md 93d8ed7e1f23c52e0a2862bc7a4bcdc2, KIEM-TRA-TAY-IPHONE.md 156b40d82e255f4131b1500dfe5674cb. Không đổi: manifest.json d15cec8e9bf38564ddf8ab1eedaf62a8; db.js 360febdde74ebff2009f50b2af2ba764; CHUYEN-DOI.md 40a33902dc7d8025838edfdde85c55f7; vendor/html2canvas.min.js d7530aa0b7587e627484c49fdf8f13f2. Đẩy v8 = 12 file.
+- **Lỗi 'gái' ghi vào mục 'Lỗi còn mở' ở đầu README** (không chặn v8): anh báo 09:31, chưa tái hiện, anh thử lại 09:43 thì đã hiện — tạm bỏ qua; nếu tái hiện cần ảnh màn So sánh + câu trả lời toast 'Đã tải xong…'.
+- **Câu trả lời của Claude vòng 29 đã ghi nhận:** fallback sao chép tay KHÔNG đặt orig (chỉ đặt khi sao chép tự động thành công); nếu muốn đặt orig ở nhánh fallback thì chỉ làm khi người dùng bấm xác nhận rõ ràng (ví dụ nút 'Đã sao chép/đã gửi') — để vòng sau, không gộp vào v8.
+- **Bộ test không đổi: 698/698 PASS, 0 FAIL (33 file).** v8 CHƯA ĐẨY — chờ anh xóa test18hh + xuất sao lưu JSON + ra lệnh đẩy.
+
+## Phạm vi vòng 114 — khôi phục tab 'Link mời' (anh bấm 'Khôi phục giúp anh' 09:56, KHÔNG đổi code)
+
+- **Khôi phục xong, đã kiểm tra bằng cách đọc lại:** nguồn 'Link mời - sao lưu 2026-12-04 21-38-38' (59 dòng: tiêu đề + 58 khách) → loại đúng 2 dòng giả test1 (id 91e02a08-…) và test2 (id 31f520da-…) → ghi 57 dòng (tiêu đề + 56 khách) vào 'Link mời'!A1:H57 bằng Google Sheets connector (RAW, 456 ô) → đọc lại: 57 dòng, 56 khách, không còn test1/test2, Hiển boom/Tú béo/Anh Nhâm đủ, dòng đầu 'Gia đình anh Huy chị Quỳnh', dòng cuối Anh Nhâm; cột H trống ở tất cả các dòng — KHỚP đúng bản sao lưu gốc (bản 21:38 cũng không dòng nào có orig). Bản 'Bản sao của Link mời' (18:14) chỉ có 53 dòng gái nên không dùng.
+- **Còn chờ anh:** xóa khách giả test18hh trong app (trên máy anh — em không xóa được; máy vẫn 104 khách).
+- **Bộ test không đổi: 698/698 PASS, 0 FAIL (33 file).** v8 CHƯA ĐẨY (cột 8 xong, chờ Claude duyệt + sao lưu + lệnh đẩy).
+
+## Phạm vi vòng 113 — cột 8 ĐÃ KIỂM CHỨNG (đọc Sheet thật) + luồng sao chép→ghi 8/8 (KHÔNG đổi code)
+
+- **Cột 8 (orig) ĐÃ kiểm chứng trên server thật:** em tự đọc Sheet qua Google Sheets connector lúc 09:52:44 — dòng 2 = test18hh / ông / gai / Gia đình / 0 / 05/12/2026 08:47 / **H='test18hh-thiệp'**. Anh thấy trống trước đó chắc do app Sheet trên máy chưa tải lại. Tab sao lưu mới 'Link mời - sao lưu 2026-12-05 09-42-44' được tạo lúc ghi — bằng chứng lần ghi vừa rồi chạy thật (backupLinksTab chạy trước mỗi lần ghi). **Cửa đẩy v8 đã mở (cột 8 xong), chỉ còn chờ Claude duyệt + anh xuất sao lưu + lệnh đẩy.**
+- **Test mới test-dong-bo-sao-chep-ghi.py 8/8:** chạy đúng luồng tay của anh (đặt tên trên thiệp → Sao chép link → Ghi lên Sheet): toast sao chép hiện, orig='test18-thiệp' được lưu vào IndexedDB, tải lại trang rồi ghi vẫn gửi đúng orig. Lần chạy đầu fail vì tab Mời mặc định lọc 'Chưa mời' — khách đã mời phải bấm lọc 'Đã mời'; đã sửa test, không phải lỗi app.
+- **Đã rà:** server updateGuest ghi cột 8 vô điều kiện (dòng 550 file UPDATEGUEST-v2.gs); syncFromSheet KHÔNG chạm orig; copyInviteLink chỉ đặt orig khi sao chép thành công, fallback sao chép tay không đặt orig (câu hỏi cho Claude vẫn mở).
+- **Ghi chú:** cột E hiện là 'Gia đình' (đổi từ 'Bạn bè' lúc 08:51) — nhiều khả năng lúc anh đổi bên qua lại, form sửa chọn lại nhóm. Khách giả nên không ảnh hưởng dữ liệu thật.
+- **Khôi phục tab:** 'Bản sao của Link mời' (18:14) chỉ có 53 dòng gái; 'Link mời - sao lưu 2026-12-04 21-38-38' có 58 dòng (53 gái + test1 + test2 + Hiển boom/Tú béo/Anh Nhâm) — bản đầy đủ nhất; khôi phục từ đó rồi xóa 2 dòng giả là còn 56 dòng thật. Đang chờ anh chọn (đã hỏi bằng nút bấm).
+- **Bộ test 698/698 PASS, 0 FAIL (33 file, log ket-qua-v113.txt).** v8 CHƯA ĐẨY.
+
+## Phạm vi vòng 112 — điều tra 'cột H vẫn trống' + 'khách Nhà gái không hiện ở So sánh' (anh báo 09:31, KHÔNG đổi code)
+
+- **Kết quả điều tra: code ĐÚNG ở cả 2 chỗ, chưa tái hiện được lỗi trên mô phỏng.** Test mới test-dong-bo-nha-gai.py (10/10): khách test18hh Nhà gái (ông, nhóm Bạn bè gái, đã mời, cardName + orig = 'test18-thiệp') + Sheet dòng 2 (test18/ông/gai/Bạn bè/chưa mời/orig trống) → So sánh hiện khách ở mục 'Khác nhau' với đúng Tên + Đã mời → 'Ghi lên Sheet': updateGuest gọi 1 lần, payload orig = 'test18-thiệp' (cột H), đúng tên/bên/nhóm, KHÔNG gửi trường invited → đổi về Nhà trai, so sánh lại: vẫn hiện.
+- **Đã rà bằng code:** compareSheetRows + renderSync + runSyncCompare không dùng currentSide ở đâu (grep currentSide chỉ ở màn Khách, chọn nhóm, form sửa); linkDisplayName/syncDiffFields không phân biệt bên; syncToSheet gửi orig = g.orig || ''.
+- **Nguyên nhân có thể cho cột H trống:** (a) copyInviteLink chỉ đặt orig khi sao chép thành công (res.ok); nếu cả clipboard lẫn execCommand đều hỏng thì showCopyFallback hiện ô nhập để sao chép tay — orig KHÔNG được đặt dù anh đã sao chép tay; (b) live đang v7 (chưa có timeout vòng 110): nếu 1 lần fetch treo thì syncBusy kẹt, các lần bấm 'So sánh'/'Ghi lên Sheet' sau đó trả về im lặng không làm gì, màn hình giữ kết quả cũ.
+- **Đang chờ bằng chứng của anh:** dòng test18hh ở tab Mời có hiện 'Tên trên thiệp: test18-thiệp' không? lúc bấm 'Sao chép link' thì hiện 'Đã sao chép link…' hay ô nhập sao chép tay? lúc bấm 'So sánh với Sheet' (khách ở Nhà gái) thì có hiện 'Đã tải xong danh sách trên Sheet.' không? + ảnh màn So sánh lúc đó.
+- **Bộ test 690/690 PASS, 0 FAIL (32 file), log ket-qua-v112.txt.** v8 CHƯA ĐẨY.
+
+## Phạm vi vòng 111 — 'cột H vẫn chưa có thay đổi' (anh báo 09:18, KHÔNG đổi code)
+
+- **Kết luận: H trống KHÔNG phải lỗi cột 8.** Anh đổi tên test18→test18hh + đánh Đã mời trên máy nhưng CHƯA đặt tên trên thiệp / chưa bấm 'Tạo link mới', nên orig trên máy đang trống; lần 'Ghi lên Sheet' gửi orig '' → H giữ trống là đúng. Muốn H đổi thì orig phải khác rỗng TRƯỚC khi ghi.
+- **Bằng chứng (2 ảnh 09:17:31 + 09:18:12):** cột B test18 → test18hh, đúng dòng 2, cùng id 62785274-04e9-… (cột 2 kiểm chứng lại lần nữa với giá trị mới); C/D/E/G không đổi (ông/gai/Bạn bè/05/12/2026 08:4x); F vẫn 0 là đúng — updateGuest không bao giờ ghi Đã mời, muốn F=1 thì bấm 'Đổi Đã mời'; H trống. Màn So sánh chỉ so sánh 5 trường nên thẻ khác nhau chỉ hiện Tên + Đã mời, không hiện dòng orig.
+- **Còn chờ:** kiểm chứng cột 8 THẬT — đặt tên trên thiệp → 'Tạo link mới' → 'Ghi lên Sheet' 1 lần → chụp dòng 2 đủ A–H. Thứ tự: làm cột 8 TRƯỚC rồi mới khôi phục tab 'Link mời' + xóa khách giả (khôi phục trước sẽ xóa mất dòng 2 đang test).
+- Bộ test vẫn 680/680 (không đổi code vòng này). v8 CHƯA ĐẨY.
+
+## Phạm vi vòng 110 — timeout 30s cho gọi Sheet + test đủ nhánh lỗi của toast dính + khách thiếu createdAt ở màn So sánh (theo chỉ đạo Claude vòng 28 — CẦN SỬA)
+
+- **Timeout cho mọi lần gọi Sheet (app.js sheetPost):** mỗi lần thử dùng AbortController riêng, hết giờ 30 giây thì hủy fetch; thử lại 1 lần rồi trả {ok:false, error:'network'}. Trước đây KHÔNG có timeout — POST treo thì toast dính + syncBusy kẹt mãi. Timeout áp cho mọi lần gọi Sheet (getGuestLinks/updateGuest/setInvited/addGuests); các bên gọi đã xử lý 'network' bằng chữ lỗi. 30 giây là mức an toàn cho Apps Script lúc khởi động lạnh (thường 1–3 giây, lạnh vài giây).
+- **syncAddToSheet không đổi code — đã rà kỹ:** sau toast dính chỉ có 2 đường ra, thành công → toast 'Đã thêm…' thường, lỗi → toast(syncErrorText(data)) thường; sheetPost không bao giờ ném lỗi ra ngoài (try/catch trong vòng thử + trả 'network' sau 2 lần), nên await luôn về được 1 trong 2 nhánh. Toast sticky chỉ dùng ở đúng 1 chỗ này trong cả app (grep toast(..., true) = 1). App không có nút hủy đồng bộ — 'bị hủy' chỉ còn là đóng tab.
+- **Tests — test-dong-bo-trang-thai-ghi.py thêm mục (d) 21 kiểm tra:** (d1) lỗi server 'locked' → toast lỗi thay toast dính, tự tắt, addGuests 1 lần; (d2) lỗi mạng cả 2 lần thử → toast 'Không có mạng…' thay toast dính, tự tắt, fetch thử đúng 2 lần; (d3) hết giờ: lần 1 treo (chỉ hủy khi signal abort — chứng minh timeout thật sự có dây), lần 2 lỗi ngay → sau ~31s toast lỗi thay toast dính, tự tắt; toast dính vẫn hiện ở mốc 10s treo. File 23 → 44.
+- **Tests — test-dong-bo-moi-nhat.py thêm mục (b) 3 kiểm tra:** khách thiếu createdAt (không có trường / chuỗi rỗng) ở cả 2 mục 'Chỉ có trên máy' và 'Khác nhau' đều xuống cuối, xếp theo tên; khách có ngày vẫn đứng trước theo mới nhất. Cách xếp: sortGuestsNewest dùng '' thay cho createdAt thiếu/rỗng nên khách không có ngày xếp sau mọi khách có ngày; mục 'Khác nhau' dùng cùng công thức trên local.createdAt. File 4 → 7.
+- **Bộ test 680/680 PASS, 0 FAIL (31 file), log ket-qua-v110.txt.**
+- v8 CHƯA ĐẨY — theo chỉ đạo Claude vòng 28: chờ kiểm chứng cột 8 rồi mới đẩy gộp. Lùi về v7 = đẩy lại file v7 (commit 97a5fc18).
+
+## Phạm vi vòng 109 — xếp mới nhất lên đầu ở màn So sánh + toast dính khi 'Thêm lên Sheet' + chân trang động (yêu cầu của anh khi thử tay v7)
+
+- **Màn So sánh xếp mới nhất lên đầu:** compareSheetRows (app.js) — mục 'Chỉ có trên máy' và mục 'Khác nhau' xếp theo createdAt giảm dần (sortGuestsNewest, tên làm tie-break); mục 'Chỉ có trên Sheet' giữ nguyên thứ tự Sheet. Khách vừa thêm (chưa đẩy lên Sheet) giờ hiện đầu danh sách, như các màn Khách/Mời/Tiền từ vòng 84.
+- **Toast dính khi 'Thêm lên Sheet':** toast(msg, sticky) (app.js) — sticky=true thì không đặt hẹn giờ tự ẩn 2600ms; syncAddToSheet gọi toast('Đang thêm lên Sheet…', true) ngay sau setSyncStatus. Toast thành công/thất bại vẫn tự thay thế như cũ. #syncStatus (banner trên cùng mục đồng bộ) vẫn giữ — toast là để thấy được khi đang cuộn ở danh sách phía dưới.
+- **Chân trang động:** index.html chân trang thêm id="appVersionFooter" (chữ 'v3' giữ làm fallback khi không có JS); app.js đặt textContent = 'Quản lý cưới • Phiên bản ' + APP_VERSION ngay cạnh dòng #appVersion. Trước đây chân trang ghi cứng 'v3' trong khi app đã v7 — đó là lỗi anh thấy ở ảnh IMG_7208.
+- **Mục 5 đã kiểm chứng cột 2,3,4,5 trên server thật (anh thử 08:51):** test88→test18, bạn→ông, trai→gai, Gia đình→Bạn bè, đúng dòng 2, F/G không đổi; cột 8 (Tên gốc) chưa kiểm chứng (orig đang trống nên cột H không đổi).
+- **Tab 'Link mời' anh xóa sạch để test (xác nhận 08:56, khi cần tự khôi phục từ tab 'Bản sao'); hiện tab chỉ có dòng khách giả test18.**
+- **Bộ test 656/656 PASS, 0 FAIL (31 file), log ket-qua-v109.txt.** Lần chạy đầu 633/633 (30 file): test-dong-bo-trang-thai-ghi.py crash vì time.sleep(4.0) trong route handler mock khóa driver Playwright nên các kiểm tra theo thời gian không quan sát được giữa chừng — lỗi code test, không phải lỗi app. Đã sửa: bỏ sleep khỏi mock, chuyển độ trễ 4 giây sang window.fetch phía trang (setTimeout); chạy lại file đơn 23/23 rồi chạy lại toàn bộ 656/656.
+- v8 CHƯA ĐẨY — chờ Claude duyệt khối vòng 109, anh xuất sao lưu JSON rồi ra lệnh đẩy. Lùi về v7 = đẩy lại file v7 (commit 97a5fc18).
+
+## Phạm vi vòng 107 — chân trang v7 đã xác nhận (anh báo 08:41)
+
+- **Chân trang v7 ĐÃ XÁC NHẬN: trang đang là v7 — app đã lên v7 thật, không có vấn đề cache service worker; v7 coi là hoàn tất.** Nút 'Để sau' trắng trước đó đã giải thích xong (banner v6 cũ).
+- v8 CHƯA ĐẨY — chỉ còn chờ xong mục 5 (cột 2,3,4,8); nếu mục 5 phát hiện lỗi dữ liệu thì sửa gộp vào v8. Lùi về v7 = đẩy lại file v7 (commit 97a5fc18).
+- Bộ test vẫn 645/645 (không đổi code vòng này).
+
+## Phạm vi vòng 106 — trả lời Claude vòng 26 (KHÔNG đổi code, KHÔNG đẩy v8)
+
+- **Đã rà các nút khác trong banner (trả lời câu còn nợ từ vòng 25 — đã rà từ vòng 104, nay ghi lại rõ):** #updateBanner chỉ có đúng 2 nút — 'Tải lại' (#btnUpdateBanner, không class: nền trắng + chữ accent-ink, hiện rõ) và 'Để sau' (#btnUpdateLater, class link-btn: nền trong suốt + chữ trắng sau v7, hiện rõ). Không có nút nào khác trong banner (app.js chỉ hiện/ẩn banner và gắn 2 handler bấm); .link-btn chỉ dùng ở đúng 1 chỗ này trong cả app. Không còn xung đột màu.
+- **Tiêu đề 20px đã chạy lại mục (i) 103 khách (chạy riêng file test-giao-dien-v67.py, tiêu đề đang là 20px):** 390px không tràn ngang, tiêu đề không bị cắt, chip cùng hàng hoặc xuống hàng (không chồng lên tiêu đề); 360px chip xuống hàng, không tràn ngang, tiêu đề không bị cắt — cả 4 kiểm tra mục (i) đều PASS; file 58/58 PASS, 0 FAIL. Bộ test đầy đủ vẫn 645/645 từ vòng 105 (không đổi code vòng này).
+- **v8 CHƯA ĐẨY — chờ anh xác nhận chân trang v7 và xong mục 5 (cột 2,3,4,8); nếu mục 5 phát hiện lỗi dữ liệu thì sửa gộp vào v8, không đẩy riêng rồi lại v9.** Lùi về v7 = đẩy lại file v7 (commit 97a5fc18).
+- Chưa xác nhận app thật sự đã lên v7 — chờ anh bấm 'Tải lại' và đọc chân trang 'Phiên bản v7'; nếu vẫn ghi v6 thì có vấn đề cache của service worker, phải xử lý trước khi đẩy v8.
+
+## Phạm vi vòng 105 — tiêu đề 20px + kết quả thử tay v7 (theo yêu cầu anh khi thử tay v7)
+
+- **v7 đã đẩy live (05/12 ~05:16, commit 97a5fc18):** md5 live khớp cả 4 file đổi (style.css, app.js, version.json, service-worker.js); banner v6→v7 anh đã thấy hiện trên máy.
+- **Nút 'Để sau' vẫn trắng (anh báo 07:48): KHÔNG phải lỗi sửa sai — banner anh thấy là banner của v6 đang chạy** (banner luôn do bản đang chạy vẽ, với CSS v6 chưa có sửa; sửa ở v7 chỉ có tác dụng khi v7 đã chạy). Sau khi bấm 'Tải lại' và chân trang ghi 'Phiên bản v7' thì banner biến mất là đúng; chữ 'Để sau' sửa rồi chỉ thấy được ở banner cập nhật KẾ TIẾP (v7→v8). Nếu sau 'Tải lại' chân trang vẫn ghi v6 thì là lỗi cache chưa cập nhật — báo lại.
+- **Tiêu đề 18px → 20px (anh yêu cầu 07:48):** chỉ đổi style.css .app-header h1 font-size; bản làm việc lên v8, CHƯA ĐẨY (chờ Claude duyệt khối vòng 105); lùi về v7 = đẩy lại file v7 (commit 97a5fc18).
+- **Thử tay v7 (anh báo 07:48):** 'C Huyền' ra đúng 'C Huyền' ✓; 'Xem trước thiệp' 2 máy OK ✓; Sheet 55, 56 đã xóa ✓; khách giả2 OK ✓; mục 5 (cột 2,3,4,8) đang test.
+- Bộ test 645/645 PASS, 0 FAIL (30 file, log ket-qua-v105.txt, đã tự cộng lại 645). test-version.py viết lại mô phỏng v7→v8 (16 kiểm tra, dòng hạ cấp giữ ở v7).
 
 ## Phạm vi vòng 104 — rà nút banner + dừng chỉnh giao diện sau v7 (theo chỉ đạo Claude vòng 25 — ĐÃ DUYỆT v7)
 
